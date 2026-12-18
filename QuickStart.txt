@@ -1,0 +1,52 @@
+AFRF Living Desk   |   0.1.2   |   Windows x64
+
+راهنمای شروع
+
+پوشهٔ فشرده را کامل استخراج کن. فایل AFRF.LivingDesk.exe و پوشهٔ web باید کنار هم بمانند.
+برای اجرا به WebView2 نیاز داری. این بسته نسخهٔ لازم ‎.NET‎ را همراه دارد.
+
+در اجرای اول، برنامه با پیش‌نمایش گاراژ و صدای خاموش باز می‌شود.
+با کلید M صدا را فعال کن و برای شنیدن استارت روی ماشین بزن.
+رنگ بدنه و رینگ را تغییر بده، درِ گاراژ را ببند و نور شب را امتحان کن.
+در محیط بارانی به گربه نزدیک شو. روی گربه، شیشه یا چراغ بزن.
+در محیط جزیره روی آسیاب یا فانوس دریایی بزن. برای به‌دست‌آوردن یک جزیره، یک نوبت تمرکز را تمام کن.
+پیش‌نمایش شهر کامل روی پیشرفت ذخیره‌شده اثر ندارد. حداکثر پنج جزیرهٔ تازه اضافه می‌شود.
+ملاک پایان نوبت تمرکز، ساعت دستگاه است. اگر وقفه می‌خواهی، دکمهٔ مکث تایمر را بزن.
+توقف حرکت تصویر و صدا، شمارش زمان تمرکز را متوقف نمی‌کند.
+برای هر سه محیط، کلید «هماهنگی با ساعت سیستم» زیر تصویر قرار دارد. با روشن کردنش، زمان تغییر بعدی نمایش داده می‌شود.
+شروع پیش‌فرض صبح ساعت ۵، روز ساعت ۸، غروب ساعت ۱۷ و شب ساعت ۲۰ به وقت محلی ویندوز است.
+روی «زمان‌بندی» یا آیکون ساعت بزن تا این زمان‌ها را تغییر بدهی. با انتخاب مستقیم یک حالت، نور ثابت می‌شود.
+خاموش کردن کلید، آخرین انتخاب دستی را برمی‌گرداند. این قابلیت نیازی به دسترسی به موقعیت مکانی ندارد.
+
+با «تنظیم به‌عنوان پس‌زمینه» تصویر زنده روی نمایشگر اصلی می‌آید.
+وقتی پس‌زمینه فعال است، تغییرهای پنل بلافاصله روی دسکتاپ هم اعمال می‌شوند.
+با بستن پنجره، پس‌زمینهٔ فعال همچنان اجرا می‌شود. از کنار ساعت ویندوز با دوبار کلیک پنل را باز کن.
+برای بازگشت، «بازگرداندن پس‌زمینهٔ قبلی» را بزن یا از منوی کنار ساعت «خروج کامل» را انتخاب کن.
+با اجرای مجدد فقط پیش‌نمایش باز می‌شود. اگر ویندوز اکسپلورر دوباره راه‌اندازی شد، پس‌زمینه را دوباره فعال کن.
+روی بعضی نسخه‌های ویندوز تنظیم پس‌زمینه یا کلیک از پشت آیکون‌ها ممکن است در دسترس نباشد. کنترل‌ها در پنل هم قرار دارند.
+
+۱، ۲ و ۳ انتخاب محیط   •   F تمام‌صفحه   •   Esc بازگشت   •   M صدا
+وقتی گزینه‌ای در فوکوس نیست، Space حرکت و صدا را متوقف می‌کند.
+
+English
+
+Extract the entire ZIP and run AFRF.LivingDesk.exe beside the web directory.
+The Windows x64 build includes .NET. It requires the Microsoft Edge WebView2 Runtime.
+Switch language in the top bar. The first launch starts with a muted garage preview.
+Press M to enable sound, then click the car. Try the paint, wheels, door and lighting.
+In Rainlight, hover over the cat and click the cat, window or reading lamp.
+In Skyhaven, click the windmill or lighthouse. Finish a focus session to earn an island, up to five.
+Previewing the complete town leaves progress intact. Focus sessions use a local end time.
+Pause the timer for breaks. Pausing motion does not stop the timer.
+Use Sync with system clock below the scene for automatic lighting across all three wallpapers.
+The default local start times are 05:00 for dawn, 08:00 for day, 17:00 for dusk and 20:00 for night.
+Use Schedule or its clock icon to change these. Choosing a lighting preset switches to manual.
+Turning sync off restores the last manual choice. No location access is required.
+
+Set as wallpaper applies the scene on the primary display until you restore it or quit.
+When active, closing the editor keeps the wallpaper running. Double-click the tray icon to reopen.
+Use Restore previous wallpaper or right-click the tray icon and choose Quit Living Desk to stop.
+Windows shell compatibility varies. After an Explorer restart you may have to apply again.
+The studio controls remain available if background input is unavailable.
+1 / 2 / 3 choose a scene. F toggles fullscreen. Esc exits fullscreen. M toggles audio.
+Settings and focus progress stay in the local WebView2 profile under %LOCALAPPDATA%\AFRF\LivingDesk.

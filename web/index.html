@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; connect-src 'none'; base-uri 'none'">
+<title>AFRF Living Desk</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="studio.css">
+<script src="setup.js"></script>
+</head>
+<body>
+<header>
+ <div class="brand" dir="ltr">
+ <svg viewBox="0 0 34 32" aria-hidden="true"><defs><linearGradient id="warm" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ffe2a6"/><stop offset="1" stop-color="#fa7855"/></linearGradient></defs><path fill="url(#warm)" d="M2 19a15 15 0 1 1 30-4C18 23 14 11 2 19ZM3 22c11-7 16 5 28-3l-2 5c-10 6-16-5-23 2ZM8 28c6-4 10 3 18 0-5 5-13 5-18 0Z"/></svg>
+ <b>Living Desk</b><span>AFRF</span></div>
+ <div class="actions">
+  <button id="audio"></button><input id="volume" type="range" dir="ltr" min="0" max="100">
+  <i></i><button id="lang"></button><button id="settings"></button>
+ </div>
+</header>
+<div id="workspace">
+ <div id="canvasArea">
+  <div id="stage">
+   <div id="world"></div>
+   <div class="hud"><button id="pause"></button><button id="fullscreen"></button></div>
+   <div id="paused" hidden></div>
+  </div>
+  <div class="timebar">
+   <div class="autoLight">
+    <button id="syncLight" role="switch" aria-labelledby="syncLabel" aria-describedby="lightStatus">
+     <span class="toggle"></span>
+     <span class="syncText"><b id="syncLabel"></b><small id="lightStatus"></small></span>
+    </button>
+    <button id="scheduleButton" aria-haspopup="dialog"></button>
+   </div>
+   <div id="times" role="group"></div>
+  </div>
+  <nav id="collection"></nav>
+ </div>
+ <aside>
+  <div id="details"></div>
+  <div id="desktopActions">
+   <div id="status"></div>
+   <button id="apply" class="primary"></button>
+   <button id="stop" hidden></button>
+  </div>
+ </aside>
+</div>
+<dialog id="prefs"><div id="settingsInner"></div></dialog>
+<dialog id="schedule" aria-labelledby="scheduleTitle">
+ <form id="scheduleForm">
+  <h2 id="scheduleTitle"></h2>
+  <p id="scheduleHelp"></p>
+  <div id="periodInputs"></div>
+  <div id="scheduleError" role="alert" hidden></div>
+  <div class="scheduleBottom">
+   <button id="defaultHours" type="button"></button>
+   <button id="closeHours" type="button"></button>
+   <button class="primary" id="saveHours" type="submit"></button>
+  </div>
+ </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script src="garage.js"></script>
+<script src="rain.js"></script>
+<script src="sky.js"></script>
+<script src="lighting.js"></script>
+<script src="engine.js"></script>
+<script src="studio.js"></script>
+</body></html>
