@@ -17,7 +17,7 @@ if(!$runtime){
 }
 foreach($notice in @('LICENSE.txt','NOTICE.txt')){Copy-Item -LiteralPath "$nugetRoot/$wv/$notice" -Destination "$out/WebView2-$notice"}
 foreach($notice in @('LICENSE.TXT','THIRD-PARTY-NOTICES.TXT')){Copy-Item -LiteralPath "$nugetRoot/$runtime/$notice" -Destination "$out/dotnet-$notice"}
-Copy-Item -LiteralPath 'QuickStart.txt' -Destination $out
+Copy-Item -LiteralPath 'QuickStart.txt','LICENSE.txt' -Destination $out
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $folder=(Resolve-Path $out).Path
 $archive=Join-Path (Split-Path $folder -Parent) "AFRF-Living-Desk-$version-win-x64.zip"

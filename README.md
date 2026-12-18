@@ -2,7 +2,7 @@
 
 Three interactive wallpapers for Windows x64. Start the engine in a coastal garage, watch the rain with a cat, or grow a town in the clouds as you finish focus sessions. The studio works offline in English and Persian.
 
-**[Download the portable ZIP · v0.1.2](https://github.com/afrfuniverse/afrf-living-desk/releases/download/v0.1.2/AFRF-Living-Desk-0.1.2-win-x64.zip)** · [فارسی](README.fa.md) · [Quick start](QuickStart.txt) · [Privacy](PRIVACY.md) · [Report an issue](https://github.com/afrfuniverse/afrf-living-desk/issues)
+**[Download the portable ZIP · v0.1.2](https://github.com/afrfuniverse/afrf-living-desk/releases/download/v0.1.2/AFRF-Living-Desk-0.1.2-win-x64.zip)** · [فارسی](README.fa.md) · [Quick start](QuickStart.txt) · [Privacy](PRIVACY.md) · [License](LICENSE.txt) · [Report an issue](https://github.com/afrfuniverse/afrf-living-desk/issues)
 
 [![After Hours in the Windows studio with a cobalt blue car, gold wheels and dusk lighting](release/screenshots/en/01-garage.png)](release/screenshots/en/01-garage.png)
 
@@ -53,6 +53,12 @@ node --test tools/lighting.test.cjs
 The build restores dependencies as needed. [The packaging script](tools/package.ps1) creates the portable ZIP under `dist` and verifies every entry against its source using SHA-256. At runtime, the [Windows host](host/Program.cs) maps the bundled `web` folder into WebView2. The [scene engine](web/engine.js) runs locally without an application server or sign-in.
 
 For the native smoke test, launch the built executable with `--verify` from an empty working directory. It uses a temporary WebView2 profile, probes the shell with a blank offscreen window and renders a second view under a test parent. It checks scene changes, lighting, focus timing, audio routing, pause and synchronization without applying a visible wallpaper. It writes screenshots and `verified.txt` or `verify-failure.txt` in the working directory.
+
+## License
+
+© 2026 Alireza Foroughifar (AFRF Universe). **Free for personal and internal business use.** You can build the app for those purposes and share the [official project link](https://github.com/afrfuniverse/afrf-living-desk).
+
+Keep the original credits. You may fork the repository under GitHub's terms, but you may not claim the app as your own. Selling or redistributing original, modified or rebranded copies requires prior written permission, subject to the exceptions in the [full license](LICENSE.txt).
 
 ## Credits
 

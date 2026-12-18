@@ -1,0 +1,45 @@
+AFRF Living Desk - Free Use License
+
+Copyright (c) 2026 Alireza Foroughifar (AFRF Universe).
+All rights reserved except as stated below.
+
+Scope
+
+This license covers the original code, documentation and artwork of
+AFRF Living Desk in this repository and its GitHub releases, to the
+extent that Alireza Foroughifar owns the rights to them.
+
+Free use
+
+You may download, install and run AFRF Living Desk free of charge for
+personal use or your organization's internal operations. You may inspect
+the source code, build the application for those uses and keep backup
+copies. You may share the link to the official project with anyone.
+
+Authorship and distribution
+
+Keep the copyright, license and author notices intact. You may not claim
+that you created AFRF Living Desk or present it as your own product.
+You may not imply that AFRF Universe endorses an unofficial build.
+
+Unless otherwise permitted below, you need prior written permission from
+Alireza Foroughifar to sell, sublicense, bundle, republish or distribute
+the application or any covered part of it to others. This applies to
+original and modified copies, even if they are free or use a different
+name or logo. It includes uploading a separate copy to a repository or
+app store and distributing the artwork as a separate wallpaper pack.
+
+GitHub, third parties and other rights
+
+This license does not limit rights granted by GitHub's Terms of Service,
+including viewing and forking a public repository on GitHub. A fork does
+not transfer authorship of the original work.
+
+Third-party components retain their own licenses. For example, the
+Vazirmatn font is covered by the SIL Open Font License in web/fonts/OFL.txt.
+The Microsoft Store edition is governed by the terms applicable to that
+download. Nothing here limits rights that applicable law protects
+regardless of this license.
+
+Official project
+https://github.com/afrfuniverse/afrf-living-desk
