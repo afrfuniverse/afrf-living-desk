@@ -2,14 +2,16 @@
 
 Three interactive wallpapers for Windows x64. Start the engine in a coastal garage, watch the rain with a cat, or grow a town in the clouds as you finish focus sessions. The studio works offline in English and Persian.
 
-**[Download the portable ZIP · v0.1.2](https://github.com/afrfuniverse/afrf-living-desk/releases/download/v0.1.2/AFRF-Living-Desk-0.1.2-win-x64.zip)** · [فارسی](README.fa.md) · [Quick start](QuickStart.txt) · [Privacy](PRIVACY.md) · [License](LICENSE.txt) · [Report an issue](https://github.com/afrfuniverse/afrf-living-desk/issues)
+**[Get it free from Microsoft Store](https://apps.microsoft.com/detail/9N4KHK8NSLSP)** · [Download the portable ZIP · v0.1.2](https://github.com/afrfuniverse/afrf-living-desk/releases/download/v0.1.2/AFRF-Living-Desk-0.1.2-win-x64.zip)
+
+[فارسی](README.fa.md) · [Quick start](QuickStart.txt) · [Privacy](PRIVACY.md) · [License](LICENSE.txt) · [Report an issue](https://github.com/afrfuniverse/afrf-living-desk/issues)
 
 [![After Hours in the Windows studio with a cobalt blue car, gold wheels and dusk lighting](release/screenshots/en/01-garage.png)](release/screenshots/en/01-garage.png)
 
 ## First launch
 
-1. Extract the entire ZIP. Keep `AFRF.LivingDesk.exe` beside the `web` folder. The portable build includes .NET 10 and requires the Microsoft Edge WebView2 Runtime.
-2. Run `AFRF.LivingDesk.exe`. The first launch opens a muted garage preview. Select **EN** in the top bar for English. Press **M** and click the car to hear it start.
+1. **Microsoft Store** — Install AFRF Living Desk and select **Open**. If you prefer the **portable ZIP**, extract the entire archive and run `AFRF.LivingDesk.exe` beside the `web` folder. The portable build includes .NET 10 and requires the Microsoft Edge WebView2 Runtime.
+2. The first launch opens a muted garage preview. Select **EN** in the top bar for English. Press **M** and click the car to hear it start.
 3. Select **Set as wallpaper** to show the scene behind the icons on your primary display. Changes in the studio carry over to the desktop.
 
 With the wallpaper active, closing the studio keeps the scene running. Double-click the tray icon to reopen the studio. Select **Restore previous wallpaper** to remove the live layer, or right-click the tray icon and choose **Quit Living Desk** to exit. Your Windows wallpaper setting stays unchanged.
