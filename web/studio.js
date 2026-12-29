@@ -1,6 +1,11 @@
 'use strict';
 const tr=(fa,en)=>S.lang==='fa'?fa:en;
 const shapes={
+ snow:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.5L7 6M4 14l4 .5L7 18M20 10l-4-.5L17 6M20 14l-4 .5L17 18"/>',
+ waves:'<path d="M2 7q2 2 5 0t5 0 5 0 5 0M2 12q2 2 5 0t5 0 5 0 5 0M2 17q2 2 5 0t5 0 5 0 5 0"/>',
+ glints:'<path d="m9 6 2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 2v7M14.5 5.5h7M19 18v4M17 20h4"/>',
+ stopVoice:'<rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/>',
+ speak:'<path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/>',
  volume:'<path d="M11 4 5 9H2v6h3l6 5zM15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/>',
  mute:'<path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m0-6-6 6"/>',
  gear:'<path d="m9 3 1-1h4l1 3 2 1 3-.4 2 3.5-2 2v2l2 2-2 3.5-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5-2-3.5 2-2v-2l-2-2L4 5.6 7 6l2-1z"/><circle cx="12" cy="12" r="3.3"/>',
@@ -11,6 +16,7 @@ const shapes={
  desktop:'<rect x="2" y="3" rx="2" width="20" height="14"/><path d="M12 17v4m-5 0h10"/>',
  tick:'<path d="m5 12 4 4L19 6"/>',
  power:'<path d="M12 2v10M6.7 5.4a9 9 0 1 0 10.6 0"/>',
+ open:'<path d="M6 18 18 6H7m11 0v11"/>',
  door:'<path d="M3 21V7l9-4 9 4v14M6 21V10h12v11m-12-7h12M6 18h12"/>',
  night:'<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/>',
  day:'<circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
@@ -30,6 +36,7 @@ let toastTimer;
 function notify(msg){const el=$('#toast');el.innerText=msg;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,4500)}
 const row=(k,label,icon)=>'<button class="row" role="switch" aria-checked="'+S[k]+'" data-switch="'+k+'"><span>'+ico(icon)+label+'</span><span class="toggle"></span></button>';
 function drawPause(){
+ greetingButton();
  const el=$('#pause');el.innerHTML=ico(paused?'play':'pause');
  tip(el,paused?tr('ادامهٔ حرکت','Resume motion'):tr('توقف حرکت و صدا','Pause motion and sound'));
  $('#paused').hidden=!paused;$('#paused').textContent=tr('حرکت متوقف شده','Motion paused');
@@ -74,7 +81,7 @@ function fillHours(starts){
 }
 function openSchedule(){
  $('#scheduleTitle').textContent=tr('زمان‌بندی نور محیط','Lighting schedule');
- $('#scheduleHelp').textContent=tr('ساعت شروع هر حالت رو به وقت محلی ویندوز تنظیم کن. این برنامه برای هر سه محیط اجرا می‌شه.','Choose when each lighting period starts. All three scenes use your local Windows clock.');
+ $('#scheduleHelp').textContent=tr('ساعت شروع هر حالت رو به وقت محلی ویندوز تنظیم کن. این زمان‌بندی برای همهٔ محیط‌هاست.','Choose when each lighting period starts. All scenes use your local Windows clock.');
  $('#periodInputs').innerHTML=lighting.periods.map(k=>'<label for="start-'+k+'"><span>'+ico(k)+periodLabel(k)+'</span><input id="start-'+k+'" type="time" dir="ltr" step="60" required></label>').join('');
  fillHours(S.starts);
  $('#defaultHours').textContent=tr('پیش‌فرض','Defaults');
@@ -98,8 +105,9 @@ function saveHours(e){
  notify(tr('زمان‌بندی نور ذخیره شد.','Lighting schedule saved.'));
 }
 function gallery(){
- const keys=['garage','rain','sky'],labels=['After Hours','Rainlight','Skyhaven'],art=['afterhours','rainlight','skyhaven'];
+ const keys=sceneKeys,labels=['After Hours','Rainlight','Skyhaven','RiFF Orbit','Aurora Cove','Winter Hearth'],art=['afterhours','rainlight','skyhaven','riff/orbit','cove','hearth'];
  $('#collection').innerHTML=keys.map((k,i)=>'<button data-scene="'+k+'" aria-pressed="'+(S.scene===k)+'"><img draggable="false" alt="" src="'+(window.LDAssets?.[art[i]+'.png']||art[i]+'.png')+'"><b>'+labels[i]+'</b>'+(S.scene===k?'<span>'+ico('tick')+'</span>':'')+'</button>').join('');
+ window.scenes.riff.thumbnail($('#collection [data-scene="riff"] img'));
 }
 const heading=(title,desc)=>'<h1>'+title+'</h1><p>'+desc+'</p>';
 const group=html=>'<div class="section">'+html+'</div>';
@@ -128,31 +136,118 @@ function drawClock(){const clock=$('#timer');if(!clock)return;
  const sec=Math.max(0,Math.ceil((S.end?S.end-Date.now():S.remain||S.mins*60000)/1000));
  clock.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
 }
+function riff(){
+ const colors=[['cyan','#4cedff',tr('فیروزه‌ای','Ice')],['lime','#bfff52',tr('لیمویی','Lime')],['rose','#ff9fb1',tr('مرجانی','Coral')]];
+ return heading(tr('مدار ریف','RiFF in orbit'),tr('روی صورت ریف بزن تا ساعت رو ببینی. برای فرستادن یک شهاب، آسمون رو لمس کن.','Tap RiFF’s face to switch to a clock. Touch the sky to send a shooting star.'))+
+ group('<div class="heading"><b>'+tr('رنگ نمایشگر','Display colour')+'</b></div><div class="chips signal">'+colors.map(([key,color,name])=>'<button data-signal="'+key+'" style="--signal:'+color+'" aria-pressed="'+(key===S.signal)+'"><i></i>'+name+'</button>').join('')+'</div>')+
+ group(row('riffClock',tr('نمایش ساعت','Clock display'),'auto')+row('meteors',tr('بارش شهابی','Meteor shower'),'night')+row('aurora',tr('حرکت شفق قطبی','Aurora waves'),'leaf'))+
+ '<button class="secondary" id="greet" type="button"></button>';
+}
+function cove(){
+ return heading(tr('خلیج شفق','Aurora Cove'),tr('روی دریا بزن تا موج بسازی. با کلیک روی برج، پرتو فانوس دریایی رو روشن یا خاموش کن.','Tap the water to send ripples across the cove. Click the lighthouse to toggle its beam.'))+
+ group(row('beacon',tr('پرتو فانوس دریایی','Lighthouse beam'),'lamp')+row('waves',tr('بازتاب‌های متحرک','Shimmering water'),'waves')+row('fireflies',tr('کرم‌های شب‌تاب','Fireflies'),'glints'));
+}
+function hearth(){
+ return heading(tr('شب زمستانی','Winter Hearth'),tr('روی پنجره بزن تا بارش برف تغییر کنه. با کلیک روی شومینه جرقه‌ها رو روشن یا خاموش کن.','Tap the window to toggle falling snow. Click the fireplace to switch the sparks on or off.'))+
+ group(row('snowfall',tr('بارش برف','Falling snow'),'snow')+row('embers',tr('جرقه‌های شومینه','Rising sparks'),'glints')+row('crackle',tr('صدای سوختن هیزم','Crackling fire'),'volume'))+
+ '<p id="hearthHint"'+(S.sound&&S.volume?' hidden':'')+'>'+tr('برای شنیدن صدای هیزم، صدای برنامه رو از نوار بالا روشن کن.','Unmute the app in the top bar to hear the fire.')+'</p>';
+}
+function greetingButton(){
+ const b=$('#greet');if(!b)return;
+ const speaking=scene.speaking;
+ b.disabled=paused;
+ b.setAttribute('aria-pressed',String(speaking));
+ const label=speaking?tr('توقف صدای ریف','Stop greeting'):
+  S.sound&&S.volume?tr('شنیدن صدای ریف','Hear RiFF'):tr('فعال‌کردن صدا و شنیدن ریف','Unmute and hear RiFF');
+ b.innerHTML=ico(speaking?'stopVoice':'speak')+'<span>'+label+'</span>';
+ b.title=tr('سلام، من ریفم. آمادهٔ پروازی؟','Hey, I’m RiFF. Ready for takeoff?');
+}
 function details(){
- $('#details').innerHTML=({garage,rain,sky})[S.scene]();drawClock();
+ $('#details').innerHTML=({garage,rain,sky,riff,cove,hearth})[S.scene]();drawClock();greetingButton();
 }
 function render(){
  document.documentElement.lang=S.lang;document.documentElement.dir=tr('rtl','ltr');
  toolbar();times();gallery();details();footer();scale();
 }
 function draw(change,prior){
- if('lang'in change){render();return}
+ if('lang'in change){clearTimeout(toastTimer);$('#toast').hidden=true;render();return}
  if('scene'in change){gallery();details();scale()}
- if('volume'in change||'sound'in change)toolbar();
+ if('volume'in change||'sound'in change){
+  toolbar();
+  const hint=$('#hearthHint');if(hint)hint.hidden=!!(S.sound&&S.volume);
+ }
  if('time'in change||'starts'in change)showLighting();
  if('rain'in change&&$('#rVal')){$('#rVal').textContent=S.rain+'%';$('#intensity').value=S.rain}
+ if('signal'in change)document.querySelectorAll('[data-signal]').forEach(el=>el.setAttribute('aria-pressed',String(S.signal===el.dataset.signal)));
  if(['paint','rims','level','mins','end','remain'].some(k=>k in change))details();
  document.querySelectorAll('[data-switch]').forEach(el=>el.setAttribute('aria-checked',String(S[el.dataset.switch])));
 }
+// Windows owns this setting. Keep the last confirmed state while a change is pending.
+let startupState='unavailable',startupPortable=false,startupPending='',startupTimer;
+const startupEditable=()=>startupState==='on'||startupState==='off';
+function drawStartup(failed=false){
+ const toggle=$('#startupToggle'),manage=$('#startupManage'),status=$('#startupStatus');
+ if(!toggle)return;
+ toggle.disabled=!!startupPending||!startupEditable();
+ toggle.setAttribute('aria-busy',String(!!startupPending));
+ toggle.setAttribute('aria-checked',String(startupState==='on'||startupState==='managed'));
+ $('#startupShortcut').hidden=!startupPortable||startupState==='other';
+ manage.hidden=!startupEditable()&&startupState!=='blocked';
+ manage.disabled=!!startupPending;
+ const messages={
+  startupQuery:tr('در حال بررسی…','Checking…'),
+  startupSet:tr('در حال تغییر…','Updating…'),
+  on:startupPortable?tr('میان‌بر فعاله','Shortcut on'):tr('روشن','On'),
+  off:startupPortable?tr('میان‌بر غیرفعاله','Shortcut off'):tr('خاموش','Off'),
+  blocked:tr('در تنظیمات ویندوز غیرفعاله.','Disabled in Windows Settings.'),
+  policy:tr('سازمان شما اجرای خودکار رو غیرفعال کرده.','Your organisation has disabled startup.'),
+  managed:tr('سازمان شما اجرای خودکار رو فعال کرده.','Your organisation requires startup.'),
+  other:tr('میان‌بر دیگه‌ای با همین نام وجود داره و تغییری نمی‌کنه.','A startup shortcut with this name already exists. It won’t be changed.'),
+  preview:tr('اجرای خودکار در نسخهٔ آزمایشی خاموش است.','Auto-start is disabled in this preview.'),
+  unavailable:tr('وضعیت مشخص نیست. تنظیمات رو دوباره باز کن.','Status unavailable. Reopen Settings to try again.')
+ };
+ status.textContent=!host?tr('فقط در برنامهٔ ویندوز','Available only in the Windows app'):
+  (failed?tr('درخواست انجام نشد. ','Request failed. '):'')+(messages[startupPending||startupState]||messages.unavailable);
+ status.classList.toggle('error',failed);
+}
+function startupResult({state,mode,failed}){
+ clearTimeout(startupTimer);
+ startupPending='';
+ startupState=mode==='preview'?'preview':state;
+ startupPortable=mode==='portable';
+ drawStartup(failed);
+}
+function requestStartup(action){
+ if(!host||!$('#prefs').open||startupPending)return;
+ if(action==='startupManage'){
+  if(startupEditable()||startupState==='blocked')try{bridge('startupManage')}catch{drawStartup(true)}
+  return;
+ }
+ if(action==='startupSet'&&!startupEditable())return;
+ startupPending=action;
+ drawStartup();
+ startupTimer=setTimeout(()=>startupResult({state:'unavailable',failed:true}),action==='startupSet'?60000:10000);
+ try{
+  if(action==='startupSet')bridge('startupSet',{value:startupState==='off'});
+  else bridge('startupQuery');
+ }catch{startupResult({state:'unavailable',failed:true})}
+}
 function prefs(){
- $('#settingsInner').innerHTML='<h2>'+tr('تنظیمات','Settings')+'</h2>'+
+ $('#settingsInner').innerHTML='<h2 id="prefsTitle">'+tr('تنظیمات','Settings')+'</h2>'+
+ group('<button id="startupToggle" class="row" type="button" role="switch" aria-checked="false" aria-describedby="startupHelp startupStatus" disabled><span>'+ico('power')+tr('اجرا هنگام ورود به ویندوز','Start at Windows sign-in')+'</span><span class="toggle"></span></button>'+
+ '<p id="startupHelp">'+tr('آخرین محیط انتخابی با تنظیمات صدای ذخیره‌شده فعال می‌شه. برنامه بدون باز کردن پنجره کنار ساعت می‌مونه.','Your last selected scene starts with your saved sound settings. Living Desk stays in the tray without opening a window.')+
+ '<span id="startupShortcut" hidden> '+tr('پوشهٔ برنامه رو جابه‌جا نکن. ویندوز می‌تونه میان‌بر شروع خودکار رو غیرفعال کنه.','Keep the app folder in place. Windows can override the startup shortcut.')+'</span></p>'+
+ '<div class="startupInfo"><span id="startupStatus" role="status"></span><button id="startupManage" type="button" hidden>'+tr('برنامه‌های آغازین ویندوز','Windows startup apps')+ico('open')+'</button></div>')+
  group(row('autoPause',tr('توقف هنگام بازی تمام‌صفحه','Pause for fullscreen apps'),'pause')+
  row('low',tr('کاهش حرکت روی باتری','Reduce motion on battery'),'leaf')+
  row('interactive',tr('تعامل با پس‌زمینه','Desktop interactions'),'pointer'))+
  '<p>'+tr('محیط روی نمایشگر اصلی اجرا می‌شه. وقتی فعاله، برای خروج کامل از منوی کنار ساعت ویندوز استفاده کن.','The wallpaper runs on the primary display. When active, use the tray icon to quit completely.')+'</p>'+
- '<p>'+tr('کلیدهای ۱ تا ۳ برای تغییر محیط، F برای تمام‌صفحه، M برای صدا و Space برای توقف حرکت.','1–3 switch scenes. F toggles fullscreen, M controls sound and Space pauses motion.')+'</p>'+
+ '<p>'+tr('کلیدهای ۱ تا ۶ برای تغییر محیط، F برای تمام‌صفحه، M برای صدا و Space برای توقف حرکت.','1–6 switch scenes. F toggles fullscreen, M controls sound and Space pauses motion.')+'</p>'+
  '<button id="dismiss" class="primary">'+tr('باشه','Done')+'</button>';
+ $('#prefs').setAttribute('aria-labelledby','prefsTitle');
  $('#prefs').showModal();$('#dismiss').focus();
+ if(!host||startupPending)drawStartup();
+ else requestStartup('startupQuery');
 }
 function toggleFull(value){
  full=value;document.documentElement.classList.toggle('full',full);toolbar();scale();reveal();
@@ -166,6 +261,7 @@ function reveal(){stage.classList.add('awake');clearTimeout(fade);fade=setTimeou
 function doPause(){paused=!paused;syncRun();drawPause();bridge('pause',{value:paused})}
 function mute(){patch({sound:!S.sound,volume:S.volume||35})}
 if(!wall){
+ if(host)window.addEventListener('focus',()=>requestStartup('startupQuery'));
  $('#scheduleForm').addEventListener('submit',saveHours);
  $('#scheduleForm').addEventListener('input',()=>$('#scheduleError').hidden=true);
  stage.addEventListener('pointermove',reveal);
@@ -174,18 +270,25 @@ if(!wall){
   if(!b)return;
   const d=b.dataset;
   if(d.switch){patch({[d.switch]:!S[d.switch]});return}
-  for(const k of ['scene','time','paint','rims','mins'])if(d[k]){
+  for(const k of ['scene','time','paint','rims','mins','signal'])if(d[k]){
    if(k==='time'&&S.time==='auto')notify(tr('نور روی حالت دستی قرار گرفت.','Switched to manual lighting.'));
    patch({[k]:k==='mins'?+d[k]:d[k]});
    document.querySelector('[data-'+k+'="'+d[k]+'"]')?.focus({preventScroll:true});return;
   }
   switch(b.id){
+   case 'greet':
+    if(halted()||S.scene!=='riff')break;
+    if(!S.sound||!S.volume)patch({sound:true,volume:S.volume||35});
+    scene.greet(greetingButton,()=>notify(tr('پخش صدای ریف ممکن نشد.','Could not play RiFF’s greeting.')));
+    break;
    case 'syncLight':patch({time:S.time==='auto'?S.manualTime:'auto'});break;
    case 'scheduleButton':openSchedule();break;
    case 'closeHours':$('#schedule').close();break;
    case 'defaultHours':fillHours(lighting.defaults);break;
    case 'dismiss':$('#prefs').close();break;
    case 'settings':prefs();break;
+   case 'startupToggle':requestStartup('startupSet');break;
+   case 'startupManage':requestStartup('startupManage');break;
    case 'pause':doPause();break;
    case 'audio':mute();break;
    case 'lang':patch({lang:tr('en','fa')});break;
@@ -206,12 +309,13 @@ if(!wall){
   if(e.target.id==='intensity')patch({rain:+e.target.value});
  });
  document.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey||e.repeat||$('#prefs').open||$('#schedule').open)return;
+  if(e.ctrlKey||e.altKey||e.metaKey||e.repeat||document.querySelector('dialog[open]'))return;
+  if(e.target.closest?.('input,select,textarea,[contenteditable]'))return;
   if(e.code==='Escape'&&full)toggleFull(false);
   if(e.code==='KeyF')toggleFull(!full);
   if(e.code==='KeyM')mute();
   if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();doPause()}
-  if(/^Digit[123]$/.test(e.code))patch({scene:['garage','rain','sky'][+e.code.at(-1)-1]});
+  if(/^Digit[1-6]$/.test(e.code))patch({scene:sceneKeys[+e.code.at(-1)-1]});
  });
 }
 start();

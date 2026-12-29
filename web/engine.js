@@ -4,6 +4,9 @@ const wall=document.documentElement.classList.contains('desktop');
 const host=window.chrome?.webview;
 const bridge=(type,props={})=>host?.postMessage({type,...props});
 const defaults={scene:'garage',lang:'fa',time:'auto',manualTime:'dusk',starts:lighting.defaults,paint:'orange',rims:'silver',engine:false,door:false,volume:35,sound:false,rain:60,sleep:false,lamp:true,lights:true,level:0,mins:25,end:0,remain:0,low:true,autoPause:true,interactive:true};
+Object.assign(defaults,{riffClock:false,signal:'cyan',meteors:true,aurora:true});
+Object.assign(defaults,{beacon:true,waves:true,fireflies:true,snowfall:true,embers:true,crackle:true});
+const sceneKeys=['garage','rain','sky','riff','cove','hearth'];
 const key='living-desk.v1';
 function load(){
  const out={...defaults};
@@ -11,7 +14,7 @@ function load(){
   const saved=JSON.parse(localStorage.getItem(key))||{};
   for(const k of Object.keys(out)) if(typeof saved[k]===typeof out[k])out[k]=saved[k];
  }catch{}
- for(const [k,v] of Object.entries({scene:['garage','sky','rain'],time:['auto','dawn','day','dusk','night'],lang:['fa','en'],paint:['orange','blue','red','green','purple','silver'],rims:['black','silver','gold'],mins:[5,10,25]})) if(!v.includes(out[k]))out[k]=defaults[k];
+ for(const [k,v] of Object.entries({scene:sceneKeys,signal:['cyan','lime','rose'],time:['auto','dawn','day','dusk','night'],lang:['fa','en'],paint:['orange','blue','red','green','purple','silver'],rims:['black','silver','gold'],mins:[5,10,25]})) if(!v.includes(out[k]))out[k]=defaults[k];
  if(!lighting.validStarts(out.starts))out.starts=lighting.defaults;
  if(out.time!=='auto')out.manualTime=out.time;
  if(!lighting.periods.includes(out.manualTime))out.manualTime=defaults.manualTime;
@@ -24,7 +27,7 @@ function scale(){
  const zoom=Math.max(w/1672,h/941);
  // Keep the clickable lighthouse within the image on taller displays.
  const dx=Math.max(0,1672*zoom-w);
- const shift=Math.max(0,dx*.5-54*zoom);
+ const shift=S.scene==='riff'?dx*.27:S.scene==='cove'?dx*.255:S.scene==='hearth'?dx*.16:Math.max(0,dx*.5-54*zoom);
  root.style.transform='translate('+(-836*zoom-shift)+'px,'+(-470.5*zoom)+'px) scale('+zoom+')';
 }
 new ResizeObserver(scale).observe(stage);
@@ -77,10 +80,12 @@ function syncRun(){
  audioSync();
 }
 function updateScene(light=currentLight()){
+ if(wall){document.documentElement.dir=S.lang==='fa'?'rtl':'ltr';document.documentElement.lang=S.lang;}
  if(lastScene!==S.scene){
   if(scene)scene.destroy();
   root.replaceChildren();
   demo=false;stopped=null;lastScene=S.scene;t=0;last=0;
+  scale();
   scene=window.scenes[S.scene](root,{patch,audio,asset:name=>window.LDAssets?.[name]||name});
  }
  if(!wall&&lastPeriod&&lastPeriod!==light.period)showLighting(light);
@@ -109,6 +114,7 @@ document.addEventListener('visibilitychange',()=>{syncLighting();syncRun()});
 addEventListener('focus',syncLighting);
 function interact(x,y,click){
  if(halted())return;
+ if(click&&window.GlassDesk?.hit(x,y))return;
  const b=root.getBoundingClientRect();
  const hot=scene.point((x-b.left)*1672/b.width,(y-b.top)*941/b.height,click);
  if(!wall)root.style.cursor=hot===false?'default':'pointer';
@@ -128,9 +134,10 @@ function pulse(){
 }
 function onHost(m){
  switch(m.type){
+  case 'startup':if(!wall)startupResult(m);break;
   case 'point':if(wall)interact(m.x*innerWidth,m.y*innerHeight,m.click);break;
   case 'pulse':pulse();break;
-  case 'screen':battery=m.battery;hostPause=m.paused;backgroundAudio=m.quiet;syncLighting();syncRun();break;
+  case 'screen':battery=m.battery;hostPause=m.paused;backgroundAudio=m.quiet;syncLighting();syncRun();scene?.audioFocus?.();break;
   case 'wall':active=m.active;applying=false;footer();
    if(m.fail)notify(tr('اتصال به دسکتاپ ممکن نشد. پیش‌نمایش همچنان فعاله.','Could not attach to this desktop. Preview is still available.'));
    else if(m.feedback)notify(active?tr('پس‌زمینه فعال شد. با بستن پنجره، برنامه کنار ساعت می‌مونه.','Wallpaper applied. Closing this window keeps it in the tray.'):tr('پس‌زمینهٔ قبلی برگشت.','Previous wallpaper restored.'));

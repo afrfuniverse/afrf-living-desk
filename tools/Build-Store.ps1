@@ -72,6 +72,10 @@ try {
 
 # Use an explicit runtime list to keep build docs, logs and QA files out of the MSIX.
 $payload = @(
+    'web\glass.js','web\glass-model.js','web\glass.css','web\cove.png','web\cove.js',
+    'web\hearth.png','web\hearth.js','web\hearth.wav',
+    'web\riff.js','web\riff\orbit.png','web\riff\hello.wav','web\about.js','web\about.css',
+    'web\brand\AFRF-Universe-Logo.png','web\brand\mini-riff.svg','PRIVACY.md','LICENSE.txt',
     'AFRF.LivingDesk.exe','QuickStart.txt','WebView2-LICENSE.txt','WebView2-NOTICE.txt',
     'dotnet-LICENSE.TXT','dotnet-THIRD-PARTY-NOTICES.TXT',
     'web\index.html','web\studio.css','web\setup.js','web\lighting.js','web\engine.js',
@@ -110,8 +114,9 @@ try {
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
     xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
     xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+    xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
     xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-    IgnorableNamespaces="uap rescap">
+    IgnorableNamespaces="uap desktop rescap">
   <Identity ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName />
@@ -129,8 +134,13 @@ try {
     <Application Id="LivingDesk" Executable="AFRF.LivingDesk.exe"
         uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
       <uap:VisualElements BackgroundColor="transparent"
-          Description="Interactive wallpapers with local lighting schedules, ambient sound and a focus timer."
+          Description="Interactive wallpapers with glass widgets, local lighting schedules and a focus timer."
           Square44x44Logo="Assets\Square44x44Logo.png" Square150x150Logo="Assets\Square150x150Logo.png" />
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="AFRF.LivingDesk.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="LivingDeskStartup" Enabled="false" DisplayName="AFRF Living Desk" />
+        </desktop:Extension>
+      </Extensions>
     </Application>
   </Applications>
   <Capabilities>
@@ -171,6 +181,11 @@ try {
     }
     Invoke-PackagingTool makeappx @('pack','/d',$stage,'/p',"$work\$fileName")
     Invoke-PackagingTool makeappx @('unpack','/p',"$work\$fileName",'/d',$check)
+    [xml]$packed = Get-Content -LiteralPath "$check\AppxManifest.xml" -Raw
+    $tasks = @($packed.SelectNodes("//*[local-name()='Extension' and @Category='windows.startupTask' and @Executable='AFRF.LivingDesk.exe']/*[local-name()='StartupTask']"))
+    if ($tasks.Count -ne 1 -or $tasks[0].TaskId -cne 'LivingDeskStartup' -or $tasks[0].Enabled -cne 'false') {
+        throw 'Missing or non-opt-in Living Desk startup task'
+    }
     $files = @(Get-ChildItem -LiteralPath $stage -File -Recurse)
     foreach ($file in $files) {
         $relative = $file.FullName.Substring($stage.Length+1)

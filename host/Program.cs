@@ -6,12 +6,17 @@ using System.Runtime.InteropServices;
 using Timer=System.Windows.Forms.Timer;
 
 static class Program {
+    // Keep the installed 0.2.x profile, local storage origin and single-instance name.
+    internal const string ProfileName="LivingDesk";
     [STAThread] static void Main(string[] args) {
         ApplicationConfiguration.Initialize();
-        var test=args.Contains("--verify");
-        using var toggle=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\AFRF.LivingDesk.Studio"+(test?".Check":""),out bool first);
-        if(!first){toggle.Set();return;}
-        using var form=new Studio(toggle,test);
+        var test=args.Contains("--verify")||args.Contains("--verify-startup");
+        string? temporary=test?Path.Combine(Path.GetTempPath(),"AFRF-LD-QA-"+Guid.NewGuid().ToString("N")):null;
+        var startup=new Startup(args,temporary==null?null:Path.Combine(temporary,"Check startup"));
+        if(test)Environment.ExitCode=1; // Only a completed verification is a pass.
+        using var toggle=new EventWaitHandle(false,EventResetMode.AutoReset,test?null:@"Local\AFRF."+ProfileName+".Studio",out bool first);
+        if(!first){if(!startup.IsLogin)toggle.Set();return;}
+        using var form=new Studio(toggle,startup,temporary);
         Application.Run(form);
     }
 }
@@ -29,12 +34,19 @@ sealed class Surface:Form {
 
 sealed class Studio:Form {
     const string LocalSite="https://livingdesk.example/";
+    const string StudioPage=LocalSite+"index.html";
+    const string AboutLink=LocalSite+"about-link/";
     readonly WebView2 editor=new();
+    readonly GlassShelf shelf=new();
     readonly NotifyIcon tray=new();
+    readonly SystemLoad systemLoad=new();
+    bool statsEnabled;
     readonly Timer health=new(){Interval=500}, cursor=new(){Interval=33};
     readonly ToolStripMenuItem openItem=new(),pauseItem=new(),stopItem=new(),exitItem=new();
     readonly EventWaitHandle toggle;
     readonly bool test;
+    readonly Startup startup;
+    bool firstDisplay=true, startupBusy;
     readonly string profile;
     readonly Icon appIcon;
     bool paused,automatic=true,interactive=true,fa=true,locked,covered,fullscreen,exit,initialized,pending;
@@ -49,10 +61,10 @@ sealed class Studio:Form {
     TaskCompletionSource? loading;
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(nint h,int attr,ref int value,int size);
 
-    public Studio(EventWaitHandle toggle,bool test){
-        this.toggle=toggle;this.test=test;
-        profile=test?Path.Combine(Path.GetTempPath(),"AFRF-LD-QA-"+Guid.NewGuid().ToString("N")):
-          Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AFRF","LivingDesk","WebView");
+    public Studio(EventWaitHandle toggle,Startup startup,string? temporary){
+        this.toggle=toggle;this.startup=startup;test=temporary!=null;
+        profile=temporary??
+          Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AFRF",Program.ProfileName,"WebView");
         Text="AFRF Living Desk";BackColor=Color.FromArgb(13,16,22);
         appIcon=Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;
         Icon=appIcon;StartPosition=FormStartPosition.CenterScreen;
@@ -85,7 +97,19 @@ sealed class Studio:Form {
         VisibleChanged+=(_,_)=>Sync();
         Resize+=(_,_)=>Sync();
         SystemEvents.SessionSwitch+=Session;
-        Shown+=async(_,_)=>await Launch();
+        if(!startup.IsLogin)Shown+=async(_,_)=>await Launch();
+    }
+    protected override bool ShowWithoutActivation=>test;
+    // Keep the editor alive for preferences and timers without ever flashing it on sign-in.
+    protected override void SetVisibleCore(bool value){
+        if(value && firstDisplay && startup.IsLogin){
+            firstDisplay=false;
+            _=Handle;
+            _=editor.Handle;
+            BeginInvoke(async()=>await Launch());
+            return;
+        }
+        base.SetVisibleCore(value);
     }
     protected override void OnHandleCreated(EventArgs e){
         base.OnHandleCreated(e);int dark=1;DwmSetWindowAttribute(Handle,20,ref dark,4);
@@ -118,13 +142,21 @@ sealed class Studio:Form {
     void Sync(){
         if(!initialized||exit)return;
         bool hidden=!Visible||WindowState==FormWindowState.Minimized;
-        bool power=SystemInformation.PowerStatus.PowerLineStatus==PowerLineStatus.Offline;
-        covered=automatic&&Desktop.IsCovered(Handle);
+        var powerStatus=SystemInformation.PowerStatus;
+        bool power=powerStatus.PowerLineStatus==PowerLineStatus.Offline;
+        covered=!test&&automatic&&Desktop.IsCovered(Handle);
         bool stop=locked||covered;
         var a=(stop||hidden,false,power);
         var b=(stop||FullscreenPreview,!hidden,power);
         if(lastStudio!=a){Send(editor,new{type="screen",paused=a.Item1,quiet=false,battery=power});lastStudio=a;}
         if(player!=null&&lastPlayer!=b){Send(player,new{type="screen",paused=b.Item1,quiet=b.Item2,battery=power});lastPlayer=b;}
+        bool showStudio=!a.Item1;
+        bool showWallpaper=player!=null&&!pending&&!b.Item1;
+        if(!statsEnabled||paused||(!showStudio&&!showWallpaper))systemLoad.Reset();
+        else if(systemLoad.ReadIfDue(powerStatus) is { } stats){
+            if(showStudio)Send(editor,stats);
+            if(showWallpaper)Send(player,stats);
+        }
         cursor.Enabled=interactive&&!paused&&!stop&&!FullscreenPreview&&surface!=null&&!pending&&!test;
     }
     static void Send(WebView2? view,object msg){
@@ -137,31 +169,71 @@ sealed class Studio:Form {
             var options=new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
             environment=await CoreWebView2Environment.CreateAsync(null,profile,options);
             await Init(editor,false);
-            if(test){await Verify();return;}
+            if(test){
+                if(startup.IsLogin)await VerifyLogin();
+                else await Verify();
+                return;
+            }
             health.Start();
+            if(startup.IsLogin){
+                if(await startup.Status() is not ("on" or "managed")){exit=true;Close();return;}
+                await Apply(atLogin:true);
+                if(!exit&&surface==null&&!Visible){
+                    // A slow or unsupported Explorer layout should never leave a stranded process.
+                    tray.Visible=true;
+                    tray.ShowBalloonTip(5000,Text,T("پس‌زمینه فعال نشد. برای تلاش دوباره پنل را باز کن.","Wallpaper could not start. Open Living Desk to try again."),ToolTipIcon.Warning);
+                }
+            }
         }catch(Exception ex){
             if(test)File.WriteAllText("verify-failure.txt",ex.ToString());
+            else if(startup.IsLogin){try{File.WriteAllText(Path.Combine(profile,"desktop-error.log"),ex.Message);}catch{}}
             else MessageBox.Show(this,T("اجرای برنامه ممکن نشد. نصب WebView2 و فایل‌های همراه برنامه را بررسی کن.","Check the WebView2 runtime and the application files.")+"\n"+ex.Message,Text);
             exit=true;Close();
+        }
+    }
+    void OpenAboutLink(object? sender,CoreWebView2NewWindowRequestedEventArgs e){
+        // These are local action keys. Only the fixed destinations below reach Windows.
+        e.Handled=true;
+        if(test||exit||!initialized||!Visible||locked||fullscreen||WindowState==FormWindowState.Minimized||
+           !e.IsUserInitiated||editor.CoreWebView2.Source!=StudioPage)return;
+        var target=e.Uri switch{
+            AboutLink+"website"=>"https://afrfuniverse.com/",
+            AboutLink+"instagram"=>"https://www.instagram.com/afrfuniverse/",
+            AboutLink+"youtube"=>"https://www.youtube.com/@afrfuniverse",
+            AboutLink+"tiktok"=>"https://www.tiktok.com/@afrfuniverse",
+            AboutLink+"github"=>"https://github.com/afrfuniverse/afrf-living-desk",
+            AboutLink+"issues"=>"https://github.com/afrfuniverse/afrf-living-desk/issues",
+            AboutLink+"privacy"=>"https://github.com/afrfuniverse/afrf-living-desk/blob/main/PRIVACY.md",
+            _=>null
+        };
+        if(target==null)return;
+        try{
+            using var browser=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target){UseShellExecute=true});
+        }catch(Exception ex) when(ex is System.ComponentModel.Win32Exception or InvalidOperationException){
+            Send(editor,new{type="aboutLinkError"});
         }
     }
     async Task Init(WebView2 view,bool wallpaper){
         await view.EnsureCoreWebView2Async(environment);
         var core=view.CoreWebView2;
+        if(test)core.IsMuted=true;
         core.SetVirtualHostNameToFolderMapping("livingdesk.example",Path.Combine(AppContext.BaseDirectory,"web"),CoreWebView2HostResourceAccessKind.Deny);
         var opt=core.Settings;
         opt.AreDefaultContextMenusEnabled=false;opt.AreDevToolsEnabled=false;
         opt.AreBrowserAcceleratorKeysEnabled=false;opt.IsZoomControlEnabled=false;
         opt.IsStatusBarEnabled=false;opt.IsPinchZoomEnabled=false;
         opt.AreHostObjectsAllowed=false;opt.IsPasswordAutosaveEnabled=false;opt.IsGeneralAutofillEnabled=false;
-        core.NewWindowRequested+=(_,e)=>e.Handled=true;
+        var page=StudioPage+(wallpaper?"?desktop":"");
+        if(wallpaper)core.NewWindowRequested+=(_,e)=>e.Handled=true;
+        else core.NewWindowRequested+=OpenAboutLink;
         core.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
-        core.NavigationStarting+=(_,e)=>e.Cancel=!e.Uri.StartsWith(LocalSite,StringComparison.Ordinal);
+        core.NavigationStarting+=(_,e)=>e.Cancel=e.Uri!=page;
+        core.FrameNavigationStarting+=(_,e)=>e.Cancel=true;
         core.DownloadStarting+=(_,e)=>e.Cancel=true;
         var ready=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         if(wallpaper)loading=ready;
         core.WebMessageReceived+=(_,e)=>{
-            if(!e.Source.StartsWith(LocalSite,StringComparison.Ordinal)||view.IsDisposed||exit)return;
+            if(e.Source!=page||view.IsDisposed||exit)return;
             using var doc=JsonDocument.Parse(e.WebMessageAsJson);
             var msg=doc.RootElement;
             if(msg.GetProperty("type").GetString()=="ready"){ready.TrySetResult();return;}
@@ -172,15 +244,59 @@ sealed class Studio:Form {
             if(e.ProcessFailedKind is not (CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited))return;
             if(!IsDisposed&&IsHandleCreated)BeginInvoke(()=>{if(wallpaper&&player==view){Stop(false,true);Restore();}else if(!wallpaper){exit=true;Close();}});
         };
-        core.Navigate(LocalSite+"index.html"+(wallpaper?"?desktop":""));
+        if(test&&startup.IsLogin&&!wallpaper){
+            // Reproduce an upgrade before either editor script sees the disposable profile.
+            await core.AddScriptToExecuteOnDocumentCreatedAsync("""
+                if(localStorage.getItem('living-desk.v1')===null) localStorage.setItem('living-desk.v1', JSON.stringify({
+                  scene:'riff',signal:'lime',riffClock:true,sound:false,time:'night',lang:'en',
+                  paint:'blue',rims:'gold'
+                }));
+                """);
+        }
+        core.Navigate(page);
         await ready.Task.WaitAsync(TimeSpan.FromSeconds(16));
         if(!wallpaper)initialized=true;
         else lastPlayer=null; // A health tick before navigation could not deliver the initial state.
         Sync();
     }
+    async Task StartupAction(bool? enable=null,bool manage=false){
+        if(startupBusy||exit)return;
+        startupBusy=true;
+        var state="unavailable";
+        bool failed=false;
+        try{
+            if(!initialized||!Visible||locked||fullscreen||WindowState==FormWindowState.Minimized)
+                throw new InvalidOperationException();
+            if(manage&&!test){
+                using var settings=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:startupapps"){UseShellExecute=true});
+            }
+            state=await startup.Status(enable);
+            failed=enable.HasValue&&(state is "on" or "off")&&(state=="on")!=enable.Value;
+        }catch(Exception){
+            failed=true;
+            try{state=await startup.Status();}catch(Exception){}
+        }finally{startupBusy=false;}
+        if(!exit)Send(editor,new{type="startup",state,mode=startup.Mode,failed});
+    }
     void Receive(JsonElement m){
         bool Flag(string key)=>m.GetProperty(key).GetBoolean();
+        void Rows(object value){if(!exit)Send(editor,value);}
         switch(m.GetProperty("type").GetString()){
+            case "glassFolder":
+                if(test||!initialized||!Visible||locked||fullscreen||WindowState==FormWindowState.Minimized)return;
+                switch(m.GetProperty("action").GetString()){
+                    case "pick": BeginInvoke(()=>{if(!exit&&Visible&&!locked)shelf.Pick(this,Rows);});break;
+                    case "refresh":shelf.Refresh(Rows);break;
+                    case "clear":shelf.Clear(Rows);break;
+                    case "reveal":if(m.TryGetProperty("id",out var id)&&id.TryGetInt32(out int rowId))shelf.Reveal(rowId);break;
+                }
+                break;
+            case "glassStats":
+                statsEnabled=m.TryGetProperty("value",out var enabled)&&enabled.ValueKind==JsonValueKind.True;
+                Sync();break;
+            case "startupQuery": _=StartupAction();break;
+            case "startupSet": _=StartupAction(Flag("value"));break;
+            case "startupManage": _=StartupAction(manage:true);break;
             case "apply": if(!test)BeginInvoke(async()=>await Apply()); break;
             case "stop": BeginInvoke(()=>Stop(true));break;
             case "hide": if(surface!=null)Hide();break;
@@ -204,20 +320,29 @@ sealed class Studio:Form {
         }
         Sync();
     }
-    async Task Apply(){
-        if(pending||surface!=null)return;
+    async Task Apply(bool atLogin=false, Func<Desktop>? simulated=null){
+        if(pending||surface!=null||exit||(test&&simulated==null))return;
         pending=true;
         try{
-            desktop=Desktop.Discover();
             surface=new Surface();
             player=new WebView2{Dock=DockStyle.Fill,AllowExternalDrop=false,DefaultBackgroundColor=BackColor};
             surface.Controls.Add(player);surface.Show();
             await Init(player,true);
             if(exit||surface==null)return;
-            desktop.Attach(surface.Handle);
-            tray.Visible=true;
+            for(int attempt=0;;attempt++){
+                try{
+                    desktop=simulated!=null?simulated():Desktop.Discover();
+                    desktop.Attach(surface.Handle);
+                    break;
+                }catch(InvalidOperationException) when(atLogin && attempt<5){
+                    // Explorer may not have created its desktop window yet.
+                    await Task.Delay(test?20:Math.Min(4000,500<<attempt));
+                    if(exit||surface==null)return;
+                }
+            }
+            tray.Visible=!test;
             Send(player,new{type="pause",value=paused});
-            Send(editor,new{type="wall",active=true,feedback=true});
+            Send(editor,new{type="wall",active=true,feedback=!atLogin});
         }catch(Exception ex){
             if(!exit){
                 try{File.WriteAllText(Path.Combine(profile,"desktop-error.log"),ex.Message);}catch{}
@@ -238,34 +363,93 @@ sealed class Studio:Form {
         }
         exit=true;health.Stop();loading?.TrySetCanceled();Stop(false);
         SystemEvents.SessionSwitch-=Session;tray.ContextMenuStrip?.Dispose();tray.Dispose();
-        cursor.Dispose();health.Dispose();
+        shelf.Dispose();cursor.Dispose();health.Dispose();
         base.OnFormClosing(e);
+    }
+
+    // Test the same hidden launch and retry path using an isolated profile, folder and shell.
+    async Task VerifyLogin(){
+        var log=new List<string>();
+        void Check(bool passed,string message){
+            if(!passed)throw new IOException(message);
+            log.Add("OK "+message);
+        }
+        Check(!Visible&&initialized,"Sign-in did not show the studio");
+        Check(await startup.Status()=="off","No startup registration by default");
+        Check(await startup.Status(true)=="on"&&await startup.Status()=="on","Verified shortcut and arguments");
+        var link=Directory.GetFiles(Path.Combine(profile,"Check startup"),"*.lnk").Single();
+        Check(await startup.Status(true)=="on"&&File.Exists(link),"Enabling twice keeps a single shortcut");
+        Check(Startup.Describe(Windows.ApplicationModel.StartupTaskState.DisabledByUser)=="blocked"&&
+              Startup.Describe(Windows.ApplicationModel.StartupTaskState.DisabledByPolicy)=="policy"&&
+              Startup.Describe(Windows.ApplicationModel.StartupTaskState.EnabledByPolicy)=="managed",
+              "Mapped Windows user and policy restrictions");
+        using var shell=new Surface();
+        using var icons=new Panel{Bounds=new Rectangle(0,0,960,540)};
+        shell.Controls.Add(icons);shell.Show();
+        int calls=0;
+        await Apply(true,()=>{
+            if(++calls==1)throw new InvalidOperationException("Explorer still starting");
+            return new Desktop{Raised=true,Parent=shell.Handle,IconView=icons.Handle,Area=shell.Bounds};
+        });
+        Check(calls==2&&surface!=null&&Desktop.GetParent(surface.Handle)==shell.Handle,"Retried on delayed Explorer and attached to isolated shell");
+        await Task.Delay(400);
+        Check(!Visible&&!pending&&await editor.ExecuteScriptAsync("active && hostPause")=="true","Hidden editor with active wallpaper");
+        Check(await player!.ExecuteScriptAsync("wall && !hostPause && S.scene==='riff' && S.signal==='lime' && S.riffClock && !S.sound && lastPeriod==='night' && !scene.speaking")=="true","Restored scene, clock, tint, lighting and audio without auto-greeting");
+        const string preserved="S.lang==='en' && S.paint==='blue' && S.rims==='gold' && S.scene==='riff' && S.riffClock && S.signal==='lime' && S.time==='night' && !S.sound && localStorage.getItem(GlassModel.key)===null && !document.querySelector('.ld-pane:not([hidden])')";
+        Check(await editor.ExecuteScriptAsync(preserved)=="true"&&await player.ExecuteScriptAsync(preserved)=="true"&&!statsEnabled,
+              "Preserved legacy preferences without adding widgets or enabling system readings on upgrade");
+        Show();Sync();
+        Check(Visible&&surface!=null,"Studio can reopen without losing wallpaper");
+        Check(await startup.Status(false)=="off"&&!File.Exists(link)&&surface!=null,"Disabling startup removes only the shortcut and preserves current wallpaper");
+        Check(await startup.Status(false)=="off","Disabling a second time is safe");
+        Stop(true);
+        Check(surface==null&&player==null,"Wallpaper can be stopped");
+        File.WriteAllLines("verified-login.txt",log);
+        Environment.ExitCode=0;
+        exit=true;Close();
     }
 
     // Isolated smoke test, a hidden local form plays the role of the shell.
     async Task Verify(){
         var report=new List<string>();
-        async Task Assert(WebView2 v,string expr){
+        async Task Assert(WebView2 v,string expr,bool wait=false){
             var result=await v.ExecuteScriptAsync(expr);
+            // Asset decoding and storage events can finish in different WebView2 processes.
+            for(int i=0;wait && result!="true" && i<40;i++){
+                await Task.Delay(100);
+                result=await v.ExecuteScriptAsync(expr);
+            }
             if(result!="true")throw new InvalidOperationException(expr+" gave "+result);
             report.Add("OK "+expr);
         }
         var c=editor.CoreWebView2;
+        async Task Capture(string name,CoreWebView2? source=null){
+            using var f=File.Create("verified-"+name+".png");
+            await (source??c).CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
+        }
         await Task.Delay(750);
         await Assert(editor,"lastScene==='garage' && root.querySelector('img').naturalWidth===1672 && document.fonts.check('16px Vazir')");
-        try{
-            var d=Desktop.Discover(false);
-            report.Add($"Shell present. Raised={d.Raised} List={d.IconList!=0} Primary={d.Area.Size}");
-            // Validate Windows parenting against the actual shell with a hidden,
-            // empty, off-screen window. No desktop composition switch is sent.
-            using var probe=new Surface();
-            d.Area=new Rectangle(-30500,-30500,16,16);
-            d.Attach(probe.Handle,false);
-            report.Add("OK hidden Windows shell child probe");
-        }
-        catch(Exception ex){report.Add("Shell probe: "+ex.Message);}
-        using var shell=new Surface();
-        using var icons=new Panel{Bounds=new Rectangle(0,0,960,540)};
+        const string startupOff="!$('#startupToggle').disabled && $('#startupToggle').getAttribute('aria-checked')==='false' && startupState==='off'";
+        await c.ExecuteScriptAsync("$('#settings').click()");
+        await Assert(editor,startupOff,true);
+        await Task.Delay(250);
+        await Capture("startup-fa");
+        await c.ExecuteScriptAsync("$('#startupToggle').click()");
+        await Assert(editor,"!$('#startupToggle').disabled && $('#startupToggle').getAttribute('aria-checked')==='true' && startupState==='on' && !('startup' in load())",true);
+        if(await startup.Status()!="on")throw new IOException("Missing test shortcut");
+        await c.ExecuteScriptAsync("$('#dismiss').click();$('#lang').click();$('#settings').click()");
+        await Assert(editor,"startupState==='on' && S.lang==='en' && !$('#startupToggle').disabled && !$('#startupManage').hidden",true);
+        await Task.Delay(250);
+        await Capture("startup-en");
+        await c.ExecuteScriptAsync("$('#startupToggle').click()");
+        await Assert(editor,startupOff,true);
+        await c.ExecuteScriptAsync("$('#dismiss').click();$('#lang').click()");
+        if(await startup.Status()!="off")throw new IOException("Unexpected startup registration");
+        report.Add("OK startup disabled after settings test");
+        await GlassShelf.VerifyAsync(profile);
+        report.Add("OK folder selection scope, hidden files, stale IDs and clearing in isolated folder");
+        using var shell=new Surface{ClientSize=new Size(1920,1080)};
+        using var icons=new Panel{Dock=DockStyle.Fill};
         shell.Controls.Add(icons);shell.Show();
         using var layer=new Surface();
         var testView=new WebView2{Dock=DockStyle.Fill};
@@ -285,6 +469,26 @@ sealed class Studio:Form {
         if(!close.Cancel||Visible)throw new IOException("Unexpected fullscreen close state");
         fullscreen=false;Show();Sync();await Task.Delay(250);
         await Assert(testView,"!hostPause && backgroundAudio");
+        // Health polling is disabled under --verify. Exercise the actual bridge on
+        // both offscreen views and allow one full interval for the first CPU delta.
+        const string metersReady="['cpu','ram'].every(k=>{const el=document.querySelector('[data-glass-'+k+']'); return !!el && el.getClientRects().length>0 && /^[0-9]{1,3}$/.test(el.dataset.value) && Number(el.dataset.value)<=100;})";
+        const string toggleStats="document.querySelector('[data-toggle=stats]')";
+        await c.ExecuteScriptAsync("$('#glassOpen').click()");
+        await Assert(editor,toggleStats+"?.getAttribute('aria-pressed')==='true'",true);
+        await c.ExecuteScriptAsync(toggleStats+".click();$('#glassDone').click()");
+        await Task.Delay(350);
+        if(statsEnabled)throw new IOException("System widget did not stop sampling");
+        await c.ExecuteScriptAsync("$('#glassOpen').click()");
+        await Assert(editor,toggleStats+"?.getAttribute('aria-pressed')==='false'",true);
+        await c.ExecuteScriptAsync(toggleStats+".click();$('#glassDone').click()");
+        await Task.Delay(350);
+        if(!statsEnabled)throw new IOException("System widget did not request samples");
+        systemLoad.Reset();Sync();
+        await Task.Delay(2200);Sync();
+        await Assert(editor,metersReady,true);
+        await Assert(testView,metersReady,true);
+        report.Add("OK on-demand CPU and RAM readings reached studio and isolated wallpaper");
+        await Capture("glass-meters");
         player=null;surface=null;lastPlayer=null;
         var target=new Desktop{Raised=true,Parent=shell.Handle,IconView=icons.Handle,Area=shell.Bounds};
         target.Attach(layer.Handle);
@@ -296,8 +500,7 @@ sealed class Studio:Form {
         await Assert(testView,"S.time==='night' && lastPeriod==='night'");
         await c.ExecuteScriptAsync("document.querySelector('#scheduleButton').click()");
         await Task.Delay(200);
-        using(var screenshot=File.Create("verified-schedule.png"))
-            await c.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,screenshot);
+        await Capture("schedule");
         await c.ExecuteScriptAsync("document.querySelector('#start-dusk').value='16:35';document.querySelector('#saveHours').click()");
         await Task.Delay(400);
         await Assert(testView,"S.time==='auto' && S.starts[2]===995 && lastPeriod===currentLight().period");
@@ -309,13 +512,160 @@ sealed class Studio:Form {
         await c.ExecuteScriptAsync("patch({engine:true,paint:'blue',rims:'gold'})");
         await Task.Delay(450);
         await Assert(testView,"wall && S.engine && S.paint==='blue' && S.rims==='gold'");
-        foreach(var name in new[]{"garage","rain","sky"}){
-            await c.ExecuteScriptAsync($"patch({{scene:'{name}'}})");
+        await Assert(editor,"Array.from(document.querySelectorAll('#collection [data-scene]'),b=>b.dataset.scene).join(',')==='garage,rain,sky,riff,cove,hearth'");
+        foreach(var name in new[]{"garage","rain","sky","riff","cove","hearth"}){
+            if(name=="riff")await c.ExecuteScriptAsync("patch({lang:'en',time:'dusk'})");
+            await c.ExecuteScriptAsync($"$('[data-scene={name}]').click()");
             await Task.Delay(800);
-            await Assert(testView,$"S.scene==='{name}' && root.querySelector('img').naturalWidth>0");
-            using var f=File.Create("verified-"+name+".png");
-            await c.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,f);
+            var ready=$"S.scene==='{name}' && lastScene===S.scene && root.querySelector('img')?.complete && root.querySelector('img').naturalWidth>0";
+            await Assert(editor,ready,true);
+            await Assert(testView,ready,true);
+            if(name=="riff"){
+                const string initial="S.lang==='en' && lastPeriod==='dusk' && S.signal==='cyan' && !S.riffClock && S.meteors && S.aurora && !!root.querySelector('canvas')";
+                await Assert(editor,initial+" && $('#toast').hidden",true);
+                await Assert(testView,initial,true);
+            }
+            if(name is "cove" or "hearth"){
+                var (key,others)=name=="cove" ? ("beacon","S.waves===true && S.fireflies===true") : ("snowfall","S.embers===true && S.crackle===true");
+                var dusk=$"S.scene==='{name}' && S.time==='dusk' && lastPeriod==='dusk' && S.{key}===true && {others} && !!root.querySelector('canvas')";
+                var control=$"$('[data-switch={key}]')";
+                await Assert(editor,dusk+" && "+control+"?.getAttribute('aria-checked')==='true'",true);
+                await Assert(testView,dusk,true);
+                player=testView;surface=layer;lastPlayer=null;
+                systemLoad.Reset();Sync();
+                await c.ExecuteScriptAsync(control+".click()");
+                await Assert(editor,$"S.{key}===false && load().{key}===false && {control}.getAttribute('aria-checked')==='false'",true);
+                await Assert(testView,$"S.{key}===false && {others}",true);
+                await c.ExecuteScriptAsync(control+".click()");
+                await Assert(editor,dusk+$" && load().{key} && $('#toast').hidden",true);
+                await Assert(testView,dusk,true);
+                await Task.Delay(2200);Sync();
+                const string cyanGlass="""
+                    document.querySelectorAll('.ld-pane:not([hidden])').length===3 &&
+                    ['clock','calendar','stats'].every(k =>
+                      document.querySelector('[data-pane='+k+']:not([hidden])') &&
+                      JSON.parse(localStorage.getItem(GlassModel.key)).list[0].items[k].tone.toLowerCase()==='#87f3ff')
+                    """;
+                foreach(var (lang,dir) in new[]{("en","ltr"),("fa","rtl")}){
+                    await c.ExecuteScriptAsync($"if(S.lang!=='{lang}')$('#lang').click()");
+                    var localized=dusk+$" && S.lang==='{lang}' && document.documentElement.dir==='{dir}' && "+cyanGlass+" && "+metersReady;
+                    await Assert(editor,localized,true);
+                    await Assert(testView,localized,true);
+                    await Task.Delay(450);
+                    await Capture(name+"-"+lang);
+                    await Capture(name+"-wallpaper-"+lang,testView.CoreWebView2);
+                    if(name!="cove")continue;
+                    await c.ExecuteScriptAsync("$('#glassOpen').click();$('#glassPanel').scrollTop=0");
+                    await Assert(editor,"$('#glassDone').getBoundingClientRect().width>0 && "+cyanGlass,true);
+                    await Task.Delay(350);
+                    await Capture("glass-cove-"+lang);
+                    await c.ExecuteScriptAsync("$('#glassDone').click()");
+                }
+                await c.ExecuteScriptAsync("$('#lang').click()");
+                await Assert(editor,"S.lang==='en' && "+dusk,true);
+                if(name=="hearth"){
+                    await Assert(editor,"!scene.playing && !S.sound");
+                    await c.ExecuteScriptAsync("scene.point(1160,392,true);mute()");
+                    await Assert(editor,"S.sound && !S.embers && scene.playing",true);
+                    await Assert(testView,"!S.embers && S.sound && !scene.playing && backgroundAudio",true);
+                    await c.ExecuteScriptAsync("$('[data-switch=crackle]').click()");
+                    await Assert(editor,"!S.crackle && !scene.playing",true);
+                    await c.ExecuteScriptAsync("mute();scene.point(1160,392,true);$('[data-switch=crackle]').click()");
+                    await Assert(testView,"!S.sound && S.crackle && S.embers && !scene.playing",true);
+                }
+                player=null;surface=null;lastPlayer=null;
+            }else await Capture(name);
         }
+        await c.ExecuteScriptAsync("$('[data-scene=riff]').click()");
+        await Assert(editor,"lastScene==='riff' && root.querySelector('img')?.naturalWidth>0",true);
+        await Assert(testView,"lastScene==='riff' && S.lang==='en'",true);
+        await c.ExecuteScriptAsync("document.documentElement.classList.add('desktop');scale()");
+        await Task.Delay(350);
+        await Capture("orbit-wallpaper");
+        await c.ExecuteScriptAsync("document.documentElement.classList.remove('desktop');scale()");
+        await c.ExecuteScriptAsync("$('#glassOpen').click();$('#glassNew').click();$('#glassName').value='Glass QA';$('#glassNameForm').requestSubmit()");
+        await Assert(editor,"$('#glassLayouts').options.length===2 && $('#glassLayouts').value==='1'");
+        await c.ExecuteScriptAsync("$('#glassTarget').value='clock';$('#glassTarget').dispatchEvent(new Event('change',{bubbles:true}))");
+        await Assert(editor,"!!$('#glassAnalog')");
+        await c.ExecuteScriptAsync("""
+            $('#glassAnalog').click();
+            $('#glassTwelve').click();
+            $('#glassFrame').click();
+            for(const [k,v] of Object.entries({blur:23,opacity:44,halo:45,curve:33,scale:95})){
+              const s=document.querySelector('[data-param='+k+']');
+              s.value=v;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));
+            }
+            $('#glassCopyStyle').click();
+            $('#glassTarget').value='calendar';$('#glassTarget').dispatchEvent(new Event('change',{bubbles:true}));$('#glassGregorian').click();
+            for(const key of ['zones','focus','shelf','note'])document.querySelector('[data-toggle='+key+']').click();
+            $('#glassMemo').value='Test <em>tag</em>';$('#glassMemo').dispatchEvent(new Event('input',{bubbles:true}));
+            """);
+        const string populated="document.querySelectorAll('.ld-pane:not([hidden])').length===7 && !!$('.dial') && $('[data-pane=calendar]').style.getPropertyValue('--frost')==='23px' && $('[data-pane=note] p').textContent==='Test <em>tag</em>' && !$('[data-pane=note] em')";
+        await Assert(editor,populated,true);
+        await Assert(testView,populated,true);
+        await c.ExecuteScriptAsync("$('#glassTarget').value='shelf';$('#glassTarget').dispatchEvent(new Event('change',{bubbles:true}));$('#glassFolder').click()");
+        await Assert(editor,"$('#glassDialog').open && $('#glassRefresh').disabled");
+        await c.ExecuteScriptAsync("$('#glassDismiss').click();$('#glassLayouts').value='0';$('#glassLayouts').dispatchEvent(new Event('change',{bubbles:true}));$('#glassPanel').scrollTop=0");
+        await Assert(testView,"document.querySelectorAll('.ld-pane:not([hidden])').length===3 && !$('.dial') && $('[data-pane=note]').hidden",true);
+        await Task.Delay(350);
+        await Capture("glass-editor-en");
+        await c.ExecuteScriptAsync("patch({lang:'fa'});$('#glassAnalog').click();$('#glassPanel').scrollTop=0");
+        await Assert(editor,"document.documentElement.dir==='rtl' && !!$('.dial') && $('#glassDone').getBoundingClientRect().width>0",true);
+        await Task.Delay(400);
+        await Capture("glass-editor-fa");
+        await c.ExecuteScriptAsync("$('#glassAnalog').click();$('#glassManage').click();$('#glassDismiss').click();$('#glassDone').click();document.documentElement.classList.add('desktop');scale()");
+        await Task.Delay(350);
+        await Capture("glass-orbit-fa");
+        await c.ExecuteScriptAsync("document.documentElement.classList.remove('desktop');scale();patch({lang:'en'})");
+        await c.ExecuteScriptAsync("patch({riffClock:true,signal:'lime',meteors:false,aurora:false})");
+        const string custom="S.scene==='riff' && S.riffClock && S.signal==='lime' && !S.meteors && !S.aurora";
+        const string controls="$('[data-signal=lime]').getAttribute('aria-pressed')==='true' && $('[data-switch=riffClock]').getAttribute('aria-checked')==='true'";
+        await Assert(editor,custom+" && "+controls);
+        await Assert(testView,custom,true);
+        await Task.Delay(450);
+        await Capture("riff-clock");
+        // The studio analyser runs upstream of the muted test WebView. No system sound is changed.
+        await Assert(editor,"!S.sound && !scene.speaking && $('#greet').textContent==='Unmute and hear RiFF'");
+        await c.ExecuteScriptAsync("$('#greet').click()");
+        await Assert(editor,"scene.speaking && scene.voiceLevel>.1 && $('#greet').getAttribute('aria-pressed')==='true'",true);
+        await Assert(testView,"S.sound && !scene.speaking && S.riffClock",true);
+        await Assert(editor,"!scene.speaking && S.riffClock && $('#greet').textContent==='Hear RiFF'",true);
+        await c.ExecuteScriptAsync("$('#greet').click();$('#greet').click()");
+        await Assert(editor,"!scene.speaking && S.riffClock");
+        await c.ExecuteScriptAsync("$('#greet').click();doPause()");
+        await Assert(editor,"!scene.speaking && $('#greet').disabled");
+        await c.ExecuteScriptAsync("doPause();$('#greet').click();mute()");
+        await Assert(editor,"!S.sound && !scene.speaking && S.riffClock");
+        // A sky click is transient. A face click changes both the wallpaper and editor.
+        await Assert(editor,"(()=>{const saved=localStorage.getItem(key),state=JSON.stringify(S);return scene.point(480,212,true) && saved===localStorage.getItem(key) && state===JSON.stringify(S)})()");
+        await testView.ExecuteScriptAsync("scene.point(1259,358,true)");
+        await Assert(editor,"!S.riffClock && !load().riffClock && $('[data-switch=riffClock]').getAttribute('aria-checked')==='false'",true);
+        await c.ExecuteScriptAsync("scene.point(1259,358,true)");
+        await Assert(testView,custom,true);
+        await c.ExecuteScriptAsync("$('#greet').click();$('[data-scene=garage]').click();mute()");
+        await Assert(testView,"lastScene==='garage' && S.paint==='blue' && S.rims==='gold'",true);
+        await c.ExecuteScriptAsync("document.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit4'}))");
+        await Assert(editor,custom+" && "+controls+" && !scene.speaking && !S.sound && JSON.stringify(load())===JSON.stringify(S)");
+        await Assert(testView,custom+" && lastScene==='riff'",true);
+        await c.ExecuteScriptAsync("$('#syncLight').click()");
+        await Assert(testView,"lastScene==='riff' && S.time==='auto' && lastPeriod===currentLight().period",true);
+        await c.ExecuteScriptAsync("$('#syncLight').click()");
+        await Assert(testView,"S.time==='dusk' && lastPeriod==='dusk'",true);
+        foreach(var (lang,dir,label) in new[]{("en","ltr","Close"),("fa","rtl","بستن")}){
+            await c.ExecuteScriptAsync($"if(S.lang!=='{lang}')$('#lang').click()");
+            await Task.Delay(250);
+            await Capture("riff-"+lang);
+            await c.ExecuteScriptAsync("$('#about').click()");
+            await Assert(editor,$"$('#aboutDialog').open && document.documentElement.lang==='{lang}' && document.documentElement.dir==='{dir}' && $('#aboutClose').getAttribute('aria-label')==='{label}'");
+            await Assert(editor,"['.aboutOrbit img','#about-website img'].every(q=>$(q)?.complete && $(q).naturalWidth>0)",true);
+            await Assert(editor,"['website','instagram','youtube','tiktok','github','issues','privacy'].every(k=>$('#about-'+k)?.href===location.origin+'/about-link/'+k)");
+            await Task.Delay(200);
+            await Capture("about-"+lang);
+            await c.ExecuteScriptAsync("$('#aboutClose').click()");
+            await Assert(editor,"!$('#aboutDialog').open && lastScene==='riff'");
+        }
+        await c.ExecuteScriptAsync("$('[data-scene=sky]').click()");
+        await Assert(testView,"lastScene==='sky'",true);
         await c.ExecuteScriptAsync("patch({end:Date.now()+250,level:0})");
         await Task.Delay(1550);
         await Assert(editor,"S.level===1 && S.end===0");
@@ -323,6 +673,52 @@ sealed class Studio:Form {
         await c.ExecuteScriptAsync("doPause()");
         await Assert(editor,"halted() && raf===0");
         File.WriteAllLines("verified.txt",report);
+        Environment.ExitCode=0;
         exit=true;Close();
+    }
+}
+
+internal sealed partial class GlassShelf {
+    // Exercise the real asynchronous scan and ID resolver without displaying a
+    // folder picker, reading a user folder, or asking Explorer to select anything.
+    internal static async Task VerifyAsync(string temporaryProfile) {
+        var folder = Directory.CreateDirectory(Path.Combine(temporaryProfile, "Check shelf")).FullName;
+        var nested = Directory.CreateDirectory(Path.Combine(folder, "Subfolder")).FullName;
+        var document = Path.Combine(folder, "یادداشت.txt");
+        var hidden = Path.Combine(folder, "hidden.txt");
+        File.WriteAllText(document, "contents stay local");
+        File.WriteAllText(hidden, "");
+        File.SetAttributes(hidden, FileAttributes.Hidden);
+        File.WriteAllText(Path.Combine(nested, "nested.txt"), "");
+        using var sample = new GlassShelf { root = folder };
+        async Task<int> Scan() {
+            var ready = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+            sample.Refresh(message => {
+                var payload = JsonSerializer.SerializeToElement(message);
+                if (payload.GetProperty("state").GetString() != "loading") ready.TrySetResult(payload);
+            });
+            var data = await ready.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            var rows = data.GetProperty("rows");
+            if (data.GetProperty("state").GetString() != "ready" || rows.GetArrayLength() != 2 ||
+                rows.EnumerateArray().Any(row => row.EnumerateObject().Any(p => p.Name is not ("id" or "name" or "group"))))
+                throw new IOException("Unexpected shelf payload.");
+            var doc = rows.EnumerateArray().Single(row => row.GetProperty("group").GetString() == "docs");
+            if (doc.GetProperty("name").GetString() != Path.GetFileName(document) ||
+                !rows.EnumerateArray().Any(row => row.GetProperty("name").GetString() == "Subfolder" &&
+                    row.GetProperty("group").GetString() == "folders"))
+                throw new IOException("Shelf scan escaped the selected folder.");
+            return doc.GetProperty("id").GetInt32();
+        }
+        var id = await Scan();
+        if (sample.Resolve(id) != document || sample.Resolve(-1) != null)
+            throw new IOException("Shelf ID mismatch.");
+        var current = await Scan();
+        if (sample.Resolve(id) != null || sample.Resolve(current) != document)
+            throw new IOException("Stale shelf ID survived a refresh.");
+        File.SetAttributes(document, FileAttributes.Hidden);
+        if (sample.Resolve(current) != null) throw new IOException("Hidden shelf item still resolved.");
+        sample.Clear(_ => { });
+        if (sample.root != null || sample.names.Count != 0)
+            throw new IOException("Shelf was not cleared.");
     }
 }

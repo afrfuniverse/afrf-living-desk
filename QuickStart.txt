@@ -1,52 +1,144 @@
-AFRF Living Desk   |   0.1.2   |   Windows x64
+AFRF Living Desk   |   0.3.0   |   Windows x64   |   فارسی / English
 
 راهنمای شروع
 
-پوشهٔ فشرده را کامل استخراج کن. فایل AFRF.LivingDesk.exe و پوشهٔ web باید کنار هم بمانند.
-برای اجرا به WebView2 نیاز داری. این بسته نسخهٔ لازم ‎.NET‎ را همراه دارد.
+برای اجرا به ویندوز ۱۰ بیلد ۱۹۰۴۱ یا جدیدتر با معماری x64 و Microsoft Edge WebView2 Runtime نیاز داری.
+اگر برنامه را از Microsoft Store نصب کرده‌ای، آن را از منوی شروع باز کن.
+برای نسخهٔ قابل‌حمل، فایل ZIP را کامل استخراج کن و AFRF.LivingDesk.exe را کنار پوشهٔ web اجرا کن.
+بستهٔ قابل‌حمل نسخهٔ لازم ‎.NET‎ را همراه دارد.
 
-در اجرای اول، برنامه با پیش‌نمایش گاراژ و صدای خاموش باز می‌شود.
-با کلید M صدا را فعال کن و برای شنیدن استارت روی ماشین بزن.
+در اولین اجرا، گاراژ با زبان فارسی و صدای خاموش باز می‌شود. از نوار بالا می‌توانی زبان را تغییر بدهی.
+با کلید ۵ به «خلیج شفق» برو و روی آب موج بساز. با کلید ۶ در «شب زمستانی» کنار شومینه بنشین.
+«تنظیم به‌عنوان پس‌زمینه» را بزن تا صحنه پشت آیکون‌های نمایشگر اصلی قرار بگیرد.
+تا وقتی پس‌زمینه فعال است، تغییرهای پنل را روی دسکتاپ هم می‌بینی.
+
+ویجت‌های شیشه‌ای
+
+همهٔ ویجت‌ها و تنظیماتشان رایگان‌اند. برای استفاده از آن‌ها به اینترنت، حساب یا اشتراک نیاز نداری.
+۱. از نوار بالا «ویجت‌ها» را بزن. برای نمایش یا پنهان کردن هر ویجت، دکمهٔ آن را در پنل بزن.
+۲. ویجت را در تصویر بکش یا پس از انتخاب، با کلیدهای جهت جابه‌جا کن. با Shift حرکت‌ها بزرگ‌تر می‌شوند.
+۳. رنگ، تیرگی، ماتی، نور نئون، گردی، اندازه، قاب و قلم را تنظیم کن. «سبک برای همه» اندازه و جای ویجت‌ها را حفظ می‌کند.
+۴. تغییرات خودکار ذخیره می‌شوند. برای نگه داشتن نسخهٔ اصلی چیدمان، قبل از ویرایش «ذخیره با نام» را بزن.
+۵. برای پایان ویرایش، «قفل و پایان» را بزن. برای تغییر بعدی، دوباره «ویجت‌ها» را باز کن.
+
+«ساعت» را عقربه‌ای یا دیجیتال کن، تقویم شمسی یا میلادی را انتخاب کن و در «جهان» ساعت دو منطقهٔ زمانی را ببین.
+«سیستم» مصرف کل پردازنده و حافظه و در صورت دسترسی وضعیت باتری را نشان می‌دهد. خط تیره یعنی داده هنوز در دسترس نیست.
+«تمرکز» با تایمر جزایر آسمانی مشترک است. «یادداشت» روی دسکتاپ دیده می‌شود و به صورت متن ساده ذخیره می‌شود.
+«ذخیره با نام» یادداشت را هم کپی می‌کند. از نوشتن اطلاعات محرمانه خودداری کن.
+
+دسترسی به پوشه اختیاری و فقط خواندنی است. «پوشه» را فعال کن، «انتخاب و مرور پوشه» و سپس «انتخاب پوشه» را بزن.
+برنامه تا ۴۰۰ مورد از سطح اول پوشهٔ محلی را فهرست می‌کند. برای دیدن تغییرها «تازه‌سازی» را بزن.
+برنامه محتوای فایل‌ها را نمی‌خواند و وارد زیرپوشه‌ها نمی‌شود.
+انتخاب هر ردیف آن مورد را در اکسپلورر نشان می‌دهد. برنامه فایلی را اجرا، جابه‌جا یا حذف نمی‌کند.
+روی تصویر فقط تعدادها دیده می‌شوند. «قطع دسترسی» انتخاب پوشه را پاک می‌کند. پس از خروج کامل باید دوباره پوشه را انتخاب کنی.
+
+محیط‌ها و کنترل‌ها
+
+۱. گاراژ ساحلی (After Hours) — با کلید M صدا را فعال کن و برای شنیدن استارت روی ماشین بزن.
 رنگ بدنه و رینگ را تغییر بده، درِ گاراژ را ببند و نور شب را امتحان کن.
-در محیط بارانی به گربه نزدیک شو. روی گربه، شیشه یا چراغ بزن.
-در محیط جزیره روی آسیاب یا فانوس دریایی بزن. برای به‌دست‌آوردن یک جزیره، یک نوبت تمرکز را تمام کن.
-پیش‌نمایش شهر کامل روی پیشرفت ذخیره‌شده اثر ندارد. حداکثر پنج جزیرهٔ تازه اضافه می‌شود.
+۲. پشت پنجره (Rainlight) — نشانگر را به گربه نزدیک کن. روی گربه، شیشه یا چراغ بزن.
+۳. جزایر آسمانی (Skyhaven) — روی آسیاب یا فانوس دریایی بزن. با پایان هر نوبت تمرکز ۵، ۱۰ یا ۲۵ دقیقه‌ای
+یک جزیره و در مجموع تا پنج جزیرهٔ تازه می‌گیری. پیش‌نمایش شهر کامل روی پیشرفت ذخیره‌شده اثر ندارد.
 ملاک پایان نوبت تمرکز، ساعت دستگاه است. اگر وقفه می‌خواهی، دکمهٔ مکث تایمر را بزن.
 توقف حرکت تصویر و صدا، شمارش زمان تمرکز را متوقف نمی‌کند.
-برای هر سه محیط، کلید «هماهنگی با ساعت سیستم» زیر تصویر قرار دارد. با روشن کردنش، زمان تغییر بعدی نمایش داده می‌شود.
+۴. مدار ریف (RiFF Orbit) — روی صورت ریف کلیک کن تا ساعت محلی را ببینی. برای فرستادن شهاب روی آسمان بزن.
+دکمهٔ «فعال‌کردن صدا و شنیدن ریف» صدای برنامه را روشن می‌کند و پیام سه‌ثانیه‌ای را یک بار پخش می‌کند.
+برای قطع پیام همان دکمه را بزن. برای قطع همهٔ صداها کلید M را بزن. اگر ساعت روشن باشد بعد از پیام برمی‌گردد.
+رنگ نمایشگر و حرکت شفق و شهاب‌ها را از پنل تنظیم کن. پیوندهای رسمی در بخش «دربارهٔ برنامه» هستند.
+۵. خلیج شفق (Aurora Cove) — زیر شفق قطبی، نور فانوس دریایی، بازتاب‌های دریا و کرم‌های شب‌تاب را
+جداگانه روشن یا خاموش کن. روی آب بزن تا موج بسازی و روی برج بزن تا پرتو فانوس را روشن یا خاموش کنی.
+۶. شب زمستانی (Winter Hearth) — سگ و گربه روی فرش کنار شومینه خوابیده‌اند و پشت پنجره برف می‌بارد.
+برای روشن یا خاموش کردن جرقه‌ها روی شومینه بزن. برای تغییر وضعیت بارش برف روی پنجره بزن.
+بارش برف، جرقه‌ها و صدای سوختن هیزم را جداگانه تنظیم کن. برای شنیدن صدا، صدای برنامه هم باید روشن باشد.
+
+کلید «هماهنگی با ساعت سیستم» زیر تصویر برای هر شش محیط کار می‌کند. با روشن کردنش، زمان تغییر بعدی نمایش داده می‌شود.
 شروع پیش‌فرض صبح ساعت ۵، روز ساعت ۸، غروب ساعت ۱۷ و شب ساعت ۲۰ به وقت محلی ویندوز است.
 روی «زمان‌بندی» یا آیکون ساعت بزن تا این زمان‌ها را تغییر بدهی. با انتخاب مستقیم یک حالت، نور ثابت می‌شود.
 خاموش کردن کلید، آخرین انتخاب دستی را برمی‌گرداند. این قابلیت نیازی به دسترسی به موقعیت مکانی ندارد.
 
-با «تنظیم به‌عنوان پس‌زمینه» تصویر زنده روی نمایشگر اصلی می‌آید.
-وقتی پس‌زمینه فعال است، تغییرهای پنل بلافاصله روی دسکتاپ هم اعمال می‌شوند.
+بستن برنامه و اجرای خودکار
+
 با بستن پنجره، پس‌زمینهٔ فعال همچنان اجرا می‌شود. از کنار ساعت ویندوز با دوبار کلیک پنل را باز کن.
 برای بازگشت، «بازگرداندن پس‌زمینهٔ قبلی» را بزن یا از منوی کنار ساعت «خروج کامل» را انتخاب کن.
-با اجرای مجدد فقط پیش‌نمایش باز می‌شود. اگر ویندوز اکسپلورر دوباره راه‌اندازی شد، پس‌زمینه را دوباره فعال کن.
+پس از راه‌اندازی مجدد اکسپلورر ممکن است لازم باشد پس‌زمینه را دوباره فعال کنی.
 روی بعضی نسخه‌های ویندوز تنظیم پس‌زمینه یا کلیک از پشت آیکون‌ها ممکن است در دسترس نباشد. کنترل‌ها در پنل هم قرار دارند.
 
-۱، ۲ و ۳ انتخاب محیط   •   F تمام‌صفحه   •   Esc بازگشت   •   M صدا
-وقتی گزینه‌ای در فوکوس نیست، Space حرکت و صدا را متوقف می‌کند.
+برای شروع خودکار آخرین صحنه، در «تنظیمات» گزینهٔ «اجرا هنگام ورود به ویندوز» را روشن کن.
+این گزینه در نصب تازه خاموش است. خروج کامل یا بازگرداندن پس‌زمینهٔ قبلی، انتخابت برای ورود بعدی را تغییر نمی‌دهد.
+پیش از جابه‌جایی یا حذف نسخهٔ قابل‌حمل، اجرای خودکار را خاموش کن. پس از انتقال می‌توانی دوباره آن را روشن کنی.
+
+۱ تا ۶ انتخاب محیط   •   F تمام‌صفحه   •   Esc بازگشت   •   M صدا
+وقتی هیچ دکمه یا کادری انتخاب نشده، با Space حرکت و صدا را متوقف کن یا ادامه بده.
+محل ذخیرهٔ تنظیمات نسخهٔ قابل‌حمل
+%LOCALAPPDATA%\AFRF\LivingDesk\WebView
 
 English
 
-Extract the entire ZIP and run AFRF.LivingDesk.exe beside the web directory.
-The Windows x64 build includes .NET. It requires the Microsoft Edge WebView2 Runtime.
-Switch language in the top bar. The first launch starts with a muted garage preview.
-Press M to enable sound, then click the car. Try the paint, wheels, door and lighting.
-In Rainlight, hover over the cat and click the cat, window or reading lamp.
-In Skyhaven, click the windmill or lighthouse. Finish a focus session to earn an island, up to five.
-Previewing the complete town leaves progress intact. Focus sessions use a local end time.
+Use Windows 10 build 19041 or later on x64 with the Microsoft Edge WebView2 Runtime.
+For a Microsoft Store installation, open Living Desk from Start.
+For the portable build, extract the entire ZIP and run AFRF.LivingDesk.exe beside the web directory.
+The portable build includes .NET.
+
+The first launch opens the garage in Persian with sound off. Select EN at the top for English.
+Press 5 to make ripples in Aurora Cove or 6 to sit by the fire in Winter Hearth.
+Select Set as wallpaper to show the scene behind your primary display’s icons.
+While the wallpaper is active, changes in the studio also appear on your desktop.
+
+Glass widgets
+
+All widgets and style controls are free. No account, subscription or internet connection is required.
+1. Select Widgets in the top bar. Use the buttons in the panel to show or hide each widget.
+2. Drag a widget in the scene or select it and use the arrow keys. Hold Shift for larger steps.
+3. Adjust its colour, tint, frost, neon, corners, size, frame and font. Style all keeps each size and position.
+4. Changes save automatically. To keep the original layout, use Save as before making changes.
+5. Select Lock & done to finish. Open Widgets again to edit.
+
+Choose a digital or analog clock, a Persian or Gregorian calendar and two time zones in World.
+System shows overall CPU and RAM use, plus battery status when available. A dash means no reading yet.
+Focus shares the Skyhaven timer. Your memo appears on the desktop and is stored locally as plain text.
+Save as also copies your memo. Keep sensitive information out of memos.
+
+Folder access is optional and read-only. Enable Folder, select Choose and browse folder, then Choose folder.
+View up to 400 top-level entries from a local folder. Use Refresh to check for changes.
+Living Desk does not scan subfolders or read file contents.
+Select a row to highlight the item in Explorer. Living Desk never launches, moves or deletes it.
+Only group counts appear on the wallpaper. Choose Disconnect to clear the selection.
+After quitting the app, select a folder again next time.
+
+Scenes and controls
+
+1. After Hours — Press M to enable sound, then click the car. Try the paint, wheels, door and lighting.
+2. Rainlight — Hover over the cat and click the cat, window or reading lamp.
+3. Skyhaven — Click the windmill or lighthouse. Choose 5, 10 or 25 minutes for a focus session.
+Each completed session earns an island, up to five. Viewing the complete town leaves progress intact.
+Focus sessions use a local end time.
 Pause the timer for breaks. Pausing motion does not stop the timer.
-Use Sync with system clock below the scene for automatic lighting across all three wallpapers.
+4. RiFF Orbit — Click the visor for the local time or the sky for a shooting star.
+Unmute and hear RiFF enables app audio and plays the greeting once. Press the same button to stop it.
+M mutes all app audio. If the clock was showing before the message, it returns afterwards.
+Set the display colour, aurora and meteor shower in the panel. Find official links in About.
+5. Aurora Cove — Watch the northern lights over the sea. Switch the lighthouse beacon, sea reflections
+and fireflies on or off independently. Click the water to make ripples or the tower to toggle its beam.
+6. Winter Hearth — A cat and dog sleep on the rug by the fire as snow falls outside.
+Click the fireplace to toggle the embers or the window to toggle snowfall.
+The panel has separate switches for snow, embers and fire crackle. To hear the fire, enable app sound too.
+
+Use Sync with system clock below the scene for automatic lighting across all six wallpapers.
 The default local start times are 05:00 for dawn, 08:00 for day, 17:00 for dusk and 20:00 for night.
 Use Schedule or its clock icon to change these. Choosing a lighting preset switches to manual.
 Turning sync off restores the last manual choice. No location access is required.
 
-Set as wallpaper applies the scene on the primary display until you restore it or quit.
-When active, closing the editor keeps the wallpaper running. Double-click the tray icon to reopen.
+Closing the app and starting at sign-in
+
+Closing the editor keeps an active wallpaper running. Double-click the tray icon to reopen the editor.
 Use Restore previous wallpaper or right-click the tray icon and choose Quit Living Desk to stop.
 Windows shell compatibility varies. After an Explorer restart you may have to apply again.
 The studio controls remain available if background input is unavailable.
-1 / 2 / 3 choose a scene. F toggles fullscreen. Esc exits fullscreen. M toggles audio.
-Settings and focus progress stay in the local WebView2 profile under %LOCALAPPDATA%\AFRF\LivingDesk.
+
+To restore your last scene automatically, open Settings and enable Start at Windows sign-in.
+It is off on a fresh install. Quitting or restoring your previous wallpaper leaves this choice unchanged.
+Before moving or removing the portable folder, disable startup. You can enable it again after moving.
+
+1 to 6 choose a scene. F toggles fullscreen. Esc exits fullscreen. M toggles audio.
+With no control focused, Space toggles motion and sound.
+The portable build stores settings and progress in %LOCALAPPDATA%\AFRF\LivingDesk\WebView.

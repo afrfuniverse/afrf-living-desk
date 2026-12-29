@@ -17,14 +17,14 @@ if(!$runtime){
 }
 foreach($notice in @('LICENSE.txt','NOTICE.txt')){Copy-Item -LiteralPath "$nugetRoot/$wv/$notice" -Destination "$out/WebView2-$notice"}
 foreach($notice in @('LICENSE.TXT','THIRD-PARTY-NOTICES.TXT')){Copy-Item -LiteralPath "$nugetRoot/$runtime/$notice" -Destination "$out/dotnet-$notice"}
-Copy-Item -LiteralPath 'QuickStart.txt','LICENSE.txt' -Destination $out
+Copy-Item -LiteralPath 'QuickStart.txt','LICENSE.txt','PRIVACY.md' -Destination $out
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $folder=(Resolve-Path $out).Path
 $archive=Join-Path (Split-Path $folder -Parent) "AFRF-Living-Desk-$version-win-x64.zip"
 if(Test-Path -LiteralPath $archive){$archive=$archive.Replace('.zip',"-$(Get-Date -Format 'yyyyMMdd-HHmmss').zip")}
 $zip=[IO.Compression.ZipFile]::Open($archive,'Create')
 try{
-    $files=@(Get-ChildItem -LiteralPath $folder -File | Where-Object Extension -In '.txt','.exe') + @(Get-ChildItem -LiteralPath "$folder/web" -Recurse -File)
+    $files=@(Get-ChildItem -LiteralPath $folder -File | Where-Object Extension -In '.txt','.exe') + @(Get-Item -LiteralPath "$folder/PRIVACY.md") + @(Get-ChildItem -LiteralPath "$folder/web" -Recurse -File)
     foreach($file in $files){
         $relative=$file.FullName.Substring($folder.Length+1).Replace('\','/')
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$file.FullName,"AFRF-Living-Desk/$relative",[IO.Compression.CompressionLevel]::Fastest) | Out-Null

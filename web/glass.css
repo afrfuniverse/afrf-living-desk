@@ -1,0 +1,112 @@
+/* Glass widgets are composited inside Living Desk, never over other applications. */
+#glassLayer{position:absolute;inset:0;pointer-events:none;z-index:2}
+.ld-pane{--ink:#071127;--tone:#87f3ff;--glow:.14;--frost:18px;--curve:28px;--veil:.38;
+  --body:color-mix(in srgb,var(--ink) 88%,var(--tone));--high:color-mix(in srgb,var(--tone) 67%,white);
+  position:absolute;box-sizing:border-box;transform-origin:top left;pointer-events:none;overflow:hidden;
+  color:#fff;font:500 19px/1.35 Vazir,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 5px #09122e88;letter-spacing:0;border-radius:var(--curve);
+  background:radial-gradient(ellipse at 2% -25%,color-mix(in srgb,var(--tone) 19%,transparent),transparent 63%),
+    linear-gradient(125deg,#f6fcff19 0%,#d1e8ff06 40%,#070d220a 71%,#a7c7f819),color-mix(in srgb,var(--body) calc(var(--veil) * 100%),transparent);
+  backdrop-filter:blur(var(--frost)) saturate(155%);
+  box-shadow:0 0 42px -4px color-mix(in srgb,var(--tone) calc(var(--glow) * 84%),transparent);
+  border:1.75px solid transparent;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px 24px;
+}
+.ld-pane.rim{border-color:color-mix(in srgb,var(--tone) 31%,#ffffff44);
+ box-shadow:0 12px 40px -17px #02061b9e,0 0 34px -2px color-mix(in srgb,var(--tone) calc(var(--glow) * 86%),transparent),inset 0 2px 2px #ffffffe0,inset 2px 0 2px #ffffff42,inset 0 -2px 3px #ffffff63,inset 0 0 18px #f4fcff18}
+.ld-pane.rim:before{content:"";position:absolute;pointer-events:none;inset:0;border-radius:inherit;background:linear-gradient(134deg,#ffffff36,transparent 15%,transparent 73%,#d3eeff07 89%,#ffffff1d)}
+.ld-pane[data-face="1"]{font-family:"Segoe UI Variable","Segoe UI",Tahoma,sans-serif}
+.ld-pane[data-face="2"]{font-family:Consolas,Vazir,monospace}
+.ld-pane[data-face="3"]{font-family:Georgia,"Times New Roman",serif}
+.ld-pane svg.ico{width:24px;height:24px;stroke:var(--high)}
+.ld-pane .g-top,.ld-pane .meter>div,.ld-pane[data-pane=zones]>div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.g-top strong{font-size:22px;letter-spacing:-.3px;font-weight:650}
+.g-top span{display:flex;align-items:center}
+.ld-pane p{margin:0;color:#f5fbff;font-size:18px}
+.ld-pane[data-pane=clock]{flex-direction:row;align-items:center;direction:ltr;text-align:center;padding:12px;gap:14px}
+.g-time{display:flex;align-items:baseline;justify-content:center;gap:12px;white-space:nowrap;line-height:1.04}
+.g-time b{font-size:77px;letter-spacing:-3px;font-weight:600;line-height:1.16}
+.g-time small{font-size:25px;font-weight:600;color:var(--high)}
+.g-date{font-size:20px;line-height:1.5;color:#f4faff}
+.dial{width:121px;height:121px;flex-shrink:0;position:relative;background:linear-gradient(140deg,#ffffff1a,#0c102437);border:1px solid #ffffff6b;box-shadow:inset 0 2px 12px #080f2570,0 1px 2px #ffffff55;border-radius:50%}
+.dial>*{position:absolute;left:calc(50% - 1px);width:2px;height:6px;top:5px;transform-origin:1px 55px;border-radius:9px;background:#ffffffa8}
+.dial>i:nth-child(3n+1){height:11px;background:var(--high)}
+.dial>u,.dial>em,.dial>s{transform-origin:50% 100%;top:auto;bottom:50%;height:34px;width:5px;left:calc(50% - 2.5px);background:white}
+.dial>em{height:45px;width:3px;left:calc(50% - 1.5px)}
+.dial>s{height:49px;width:2px;background:var(--tone);left:calc(50% - 1px)}
+.dial:after{content:"";position:absolute;top:calc(50% - 4px);left:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:var(--high)}
+.dial+.timeCopy .g-time b{font-size:41px;letter-spacing:-1px}
+.dial+.timeCopy .g-time small{font-size:18px}
+.dial+.timeCopy .g-date{max-width:151px;font-size:16px;margin-top:8px}
+.ld-pane[data-pane=calendar]{justify-content:flex-start;padding:20px 23px 15px;gap:9px}
+.g-days{display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:28px;align-items:center;text-align:center}
+.g-days small{color:var(--high);font-size:16px;font-weight:650}
+.g-days b{font-size:18px;font-weight:500;line-height:27px}
+.g-days b.mark{background:var(--high);color:#07162e;text-shadow:none;border-radius:16px;box-shadow:0 0 12px #ffffff38;font-weight:850}
+.meters{display:flex;gap:24px}
+.meter{flex:1}
+.meter b{font:650 16px var(--font);letter-spacing:1px;color:var(--high)}
+.meter strong{font-size:28px;letter-spacing:-.8px;font-weight:600}
+.meter i,.meter u{display:block;height:8px;border-radius:5px;background:#ecf3ff35}
+.meter i{margin-top:7px;box-shadow:inset 0 1px 2px #03233958}
+.meter u{background:linear-gradient(90deg,var(--tone),var(--high));transition:width .6s;box-shadow:0 0 9px color-mix(in srgb,var(--tone) 35%,transparent)}
+.g-power{border-top:1px solid #ffffff36;padding-top:12px;color:#f5faff;font-size:17px}
+.ld-pane[data-pane=zones] b{font-size:31px;color:var(--high)}
+.ld-pane[data-pane=focus]{flex-direction:row;align-items:center;gap:20px;direction:ltr}
+.ld-pane[data-pane=focus] strong{display:block;font-size:39px;font-weight:600;line-height:1.16}
+.progress-dial{width:78px;height:78px;border-radius:100%;position:relative;display:grid;place-items:center}
+.progress-dial:before{content:'';position:absolute;inset:0;background:conic-gradient(var(--high) var(--progress),#ffffff36 0);mask:radial-gradient(closest-side,transparent 83%,#000 85%);border-radius:100%}
+.progress-dial svg.ico{width:33px;height:33px}
+.ld-pane[data-pane=note]{gap:6px;padding:15px 20px;justify-content:flex-start}
+.ld-pane[data-pane=note] p{overflow-wrap:anywhere;white-space:pre-line;overflow:hidden;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.ld-pane[data-pane=shelf]{gap:14px;padding:18px}
+.ld-pane[data-pane=shelf] .g-top strong{font-size:19px}
+.g-sums{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center;color:#fff;font-size:15px}
+.g-sums b{display:block;font-size:23px;margin-bottom:6px;border-radius:10px;background:#f4faff18;color:var(--high);padding:4px 0}
+html.glassEditing:not(.full) .ld-pane{cursor:grab;pointer-events:auto;touch-action:none;outline-offset:4px}
+html.glassEditing:not(.full) .ld-pane:is(.selected,:focus-visible){outline:2px dashed #ffe0af;z-index:2}
+html.glassEditing:not(.full) .ld-pane:active{cursor:grabbing}
+.ld-pane>*{pointer-events:none}
+#glassOpen{background:linear-gradient(117deg,#a4e7ff1c,#bea4ff15);border-color:#a9d8ff47;padding:0 12px;color:#c7f3ff}
+#glassOpen:hover,#glassOpen[aria-expanded=true]{background:#aaeaff27;border-color:#94dbffac}
+#glassOpen .ico{width:17px}
+html.glassEditing:not(.full) :is(#details,#desktopActions,.timebar){display:none}
+html.glassEditing:not(.full) #canvasArea{grid-template-rows:minmax(0,1fr) clamp(85px,14vh,165px);gap:14px}
+html.glassEditing:not(.full) #stage{width:100%;align-self:center;max-height:100%;aspect-ratio:16/9}
+html.glassEditing:not(.full) aside{overflow:hidden}
+#glassPanel{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#485a6f transparent;position:relative;flex:1;scroll-padding-block-start:68px}
+#glassPanel .gs-header,#glassDialog .gs-header,.gs-selected,.gs-pair,.gs-palette{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#glassPanel .gs-header{position:sticky;top:0;padding:14px 15px;z-index:4;background:#1a222f;border-bottom:1px solid var(--line);font-size:16px}
+#glassDone,#glassDialog .gs-primary{background:#b4edff;color:#092332;font-weight:680;min-height:34px;padding:0 12px;font-size:14px}
+#glassDone .ico{width:16px}
+#glassPanel :is(button,select,textarea):focus-visible{outline:2px solid #ffbc83}
+.gs-body{padding:14px 15px 20px;display:grid;gap:11px}
+.gs-body small,#glassDialog small{display:block;color:#b1bfce;font-size:12px;line-height:1.75}
+.gs-pair>*,.gs-wide,.gs-selected select,#glassName,#glassMemo{min-width:0;background:#ffffff06;border:1px solid #ffffff24;border-radius:10px;font-size:13px;font-family:inherit;color:#f3f6ff;padding:5px 8px;min-height:34px}
+.gs-pair>*{flex:1;justify-content:center;cursor:pointer}
+#glassLayouts{flex:1.5}
+#glassManage{flex:0 0 33px}
+#glassNew{flex:0 1 auto;padding-inline:6px}
+.gs-pair select option,.gs-selected select option{background:#15202e}
+.gs-selected select{min-width:40%;text-align:center}
+.gs-selected{border-top:1px solid var(--line);padding-top:12px;color:#fff;font-weight:600}
+.gs-body button[aria-pressed=true]{border-color:#96ebff54;background:#77d6f01a;color:#a6edff}
+.gs-body button:hover,#glassDialog button:hover{border-color:#a6edff90}
+.gs-catalog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.gs-catalog button{flex-direction:column;font-size:13px;height:62px;border:1px solid #ffffff17;background:#ffffff05;color:#c0ccdb;gap:5px}
+.gs-catalog .ico{width:21px;height:21px}
+.gs-range{display:grid;grid-template-columns:62px 1fr 30px;align-items:center;gap:9px;font-size:13px;min-height:22px}
+.gs-range output{color:#abdff0;text-align:center}
+.gs-range input[type=range]{accent-color:#98e6ff}
+.gs-palette button{border:3px solid #17202e;box-shadow:0 0 0 1px #ffffff2e;width:29px;height:29px;border-radius:50%;background:var(--c)!important;padding:0}
+.gs-palette button[aria-pressed=true]{outline:1.5px solid white;outline-offset:1.5px;border-color:#17202e}
+.gs-palette input{background:#ffffff0b;width:33px;height:31px;border:1px solid #ffffff27;padding:1px 3px;border-radius:8px}
+#glassMemo,#glassName{width:100%;resize:vertical;font-size:15px;cursor:text;user-select:text}
+#glassDialog{width:min(510px,96vw);max-width:96vw;scrollbar-width:thin}
+#glassDialog input,#glassDialog .gs-pair{margin-top:14px}
+#glassDialog #glassRemove,#glassError{color:#ffaf95}
+#gs-rows details{margin-top:10px}
+#gs-rows summary{cursor:pointer;color:#abecff}
+#gs-rows button{width:100%;padding:8px;justify-content:flex-start;white-space:normal;overflow-wrap:anywhere;unicode-bidi:plaintext}
+@media(max-width:890px){html.glassEditing:not(.full) #canvasArea{grid-template-rows:auto 84px}html.glassEditing:not(.full) aside{min-height:520px;overflow:visible}.gs-body{gap:7px}#glassPanel .gs-header{position:static}#glassOpen span{display:none}}
+@media(max-width:560px){.brand b{font-size:15px}.brand{gap:3px}#glassOpen{padding-inline:7px}.actions i{display:none}.brand svg{height:24px}header{padding-inline:6px}.actions button{min-width:28px;padding:0 4px}html.glassEditing:not(.full) #canvasArea{grid-template-rows:auto 160px}}
+@media(prefers-reduced-motion:reduce){.meter u{transition:none}}

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 158">
+  <title>RiFF</title>
+  <defs>
+    <linearGradient id="ceramic" x2=".24" y2="1">
+      <stop stop-color="#fffdf8"/>
+      <stop offset=".38" stop-color="#c6d6e4"/>
+      <stop offset=".8" stop-color="#f6eee7"/>
+      <stop offset="1" stop-color="#859ab1"/>
+    </linearGradient>
+    <linearGradient id="frame" x2=".9" y2=".35">
+      <stop stop-color="#b0937e"/>
+      <stop offset=".16" stop-color="#414556"/>
+      <stop offset=".86" stop-color="#172b42"/>
+      <stop offset="1" stop-color="#458299"/>
+    </linearGradient>
+    <radialGradient id="screen" cx=".49" cy=".35" r=".7">
+      <stop stop-color="#216881"/>
+      <stop offset=".5" stop-color="#17415a"/>
+      <stop offset="1" stop-color="#091a2e"/>
+    </radialGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#5dffff" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#66eeff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="eye" x2="0" y2="1">
+      <stop stop-color="#bffffe"/>
+      <stop offset="1" stop-color="#0fc0f4"/>
+    </linearGradient>
+    <linearGradient id="light" x2=".54" y2=".65">
+      <stop stop-color="#d8fbff" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#b4eaff" stop-opacity="0"/>
+    </linearGradient>
+    <g id="ear">
+      <path d="M25 51 30 18Q33 4 44 14L70 45" fill="url(#ceramic)"/>
+      <path d="M32 46 36 21Q37 17 42 21L61 45" stroke="#1b2b40" stroke-width="3" fill="#caff40"/>
+      <rect x="4" y="77" width="16" height="34" rx="8" fill="url(#ceramic)"/>
+      <rect x="7" y="75" width="10" height="38" rx="5" fill="#caff40"/>
+      <rect x="11" y="73" width="10" height="42" rx="5" fill="#213143"/>
+    </g>
+  </defs>
+  <g transform="rotate(-7 84 80)">
+    <use href="#ear"/>
+    <use href="#ear" transform="translate(168 0) scale(-1 1)"/>
+    <rect x="15" y="37" width="138" height="106" rx="29" fill="url(#ceramic)"/>
+    <rect x="18" y="43" width="132" height="95" rx="26" fill="url(#frame)"/>
+    <rect x="23" y="47" width="122" height="86" rx="22" fill="url(#screen)"/>
+    <rect x="26" y="49" width="116" height="44" rx="19" fill="url(#light)"/>
+    <g id="lens">
+      <circle cx="59" cy="82" r="26" fill="url(#glow)"/>
+      <rect x="51" y="69" width="16" height="27" rx="8" fill="url(#eye)"/>
+      <circle cx="57" cy="75" r="2.8" fill="#fff"/>
+      <path d="M52 63q7-1 14 0" fill="none" stroke="#61dded" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M41 98l1.5 3m2-4 2 4m2-5 2 4" stroke="#cef950" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <use href="#lens" transform="translate(168 0) scale(-1 1)"/>
+    <path d="M73 100Q84 99 95 100C105 101 93 112 84 112S63 101 73 100Z" fill="#0c4159" stroke="#a2ffff" stroke-width="2.8"/>
+    <path d="M77 110q7-5 14 0-7 4-14 0" fill="#81eff9"/>
+  </g>
+</svg>

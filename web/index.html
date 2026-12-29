@@ -6,6 +6,8 @@
 <title>AFRF Living Desk</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="about.css">
+<link rel="stylesheet" href="glass.css">
 <script src="setup.js"></script>
 </head>
 <body>
@@ -14,14 +16,16 @@
  <svg viewBox="0 0 34 32" aria-hidden="true"><defs><linearGradient id="warm" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ffe2a6"/><stop offset="1" stop-color="#fa7855"/></linearGradient></defs><path fill="url(#warm)" d="M2 19a15 15 0 1 1 30-4C18 23 14 11 2 19ZM3 22c11-7 16 5 28-3l-2 5c-10 6-16-5-23 2ZM8 28c6-4 10 3 18 0-5 5-13 5-18 0Z"/></svg>
  <b>Living Desk</b><span>AFRF</span></div>
  <div class="actions">
+  <button id="glassOpen" aria-expanded="false" aria-controls="glassPanel"></button>
   <button id="audio"></button><input id="volume" type="range" dir="ltr" min="0" max="100">
-  <i></i><button id="lang"></button><button id="settings"></button>
+  <i></i><button id="lang"></button><button id="about" type="button"></button><button id="settings"></button>
  </div>
 </header>
 <div id="workspace">
  <div id="canvasArea">
   <div id="stage">
    <div id="world"></div>
+   <div id="glassLayer"></div>
    <div class="hud"><button id="pause"></button><button id="fullscreen"></button></div>
    <div id="paused" hidden></div>
   </div>
@@ -38,6 +42,7 @@
   <nav id="collection"></nav>
  </div>
  <aside>
+  <div id="glassPanel" hidden></div>
   <div id="details"></div>
   <div id="desktopActions">
    <div id="status"></div>
@@ -61,10 +66,18 @@
  </form>
 </dialog>
 <div id="toast" role="status" hidden></div>
+<dialog id="aboutDialog" aria-labelledby="aboutTitle"></dialog>
+<dialog id="glassDialog" aria-labelledby="glassTitle"></dialog>
 <script src="garage.js"></script>
 <script src="rain.js"></script>
 <script src="sky.js"></script>
+<script src="riff.js"></script>
+<script src="cove.js"></script>
+<script src="hearth.js"></script>
 <script src="lighting.js"></script>
 <script src="engine.js"></script>
 <script src="studio.js"></script>
+<script src="glass-model.js"></script>
+<script src="glass.js"></script>
+<script src="about.js"></script>
 </body></html>
