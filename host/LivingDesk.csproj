@@ -11,7 +11,7 @@
   <AssemblyName>AFRF.LivingDesk</AssemblyName>
   <ApplicationIcon>LivingDesk.ico</ApplicationIcon>
   <Company>AFRF</Company>
-  <Version>0.3.0</Version>
+  <Version>0.4.0</Version>
   <Product>AFRF Living Desk</Product>
   <ApplicationManifest>app.manifest</ApplicationManifest>
   <DebugType>none</DebugType>

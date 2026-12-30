@@ -72,7 +72,7 @@ try {
 
 # Use an explicit runtime list to keep build docs, logs and QA files out of the MSIX.
 $payload = @(
-    'web\glass.js','web\glass-model.js','web\glass.css','web\cove.png','web\cove.js',
+    'web\desk.html','web\desk.js','web\organize.js','web\organize.css','web\notes.js','web\notes.css','web\glass.js','web\glass-model.js','web\glass.css','web\cove.png','web\cove.js',
     'web\hearth.png','web\hearth.js','web\hearth.wav',
     'web\riff.js','web\riff\orbit.png','web\riff\hello.wav','web\about.js','web\about.css',
     'web\brand\AFRF-Universe-Logo.png','web\brand\mini-riff.svg','PRIVACY.md','LICENSE.txt',

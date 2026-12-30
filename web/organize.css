@@ -1,0 +1,50 @@
+/* Desktop controls live in their own window, clipped to the visible card outlines. */
+html.cards,html.cards body{background:#121c2d;overflow:hidden;padding:0}
+.cards .ld-pane{pointer-events:auto;cursor:grab;touch-action:none;
+ background:radial-gradient(ellipse at 2% -25%,color-mix(in srgb,var(--tone) 31%,transparent),transparent 75%),linear-gradient(130deg,#ffffff18,transparent 58%,#ffffff0d),color-mix(in srgb,var(--tone) calc(var(--veil) * 32%),#132138)}
+.cards .ld-pane:focus-visible{outline:2px solid #aceaff;outline-offset:-4px}
+.cards dialog::backdrop{background:#060d2121;backdrop-filter:none}
+html:is(.cards,.glassEditing) .ld-pane:is([data-pane=note],[data-pane=groups]){touch-action:pan-y}
+html:is(.cards,.glassEditing) [data-pane=groups] :is(button,.dg-tabs,.dg-grid){pointer-events:auto}
+#glassDirect{min-height:34px;background:#ffffff06;border:1px solid #ffffff20;font-size:13px}
+#glassDirect[aria-pressed=true]{background:#7beab91a;color:#acffe0;border-color:#95fcd945}
+.gs-wide{display:flex;width:100%;justify-content:space-between}
+.ds-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-block:18px 4px}
+.ds-pair label,.dg-create label{display:grid;gap:6px;color:#dcf7ff;min-width:0}
+#glassDialog .ds-pair input,#glassDialog .dg-create input,.dg-row select{background:#101820;border:1px solid #ffffff24;border-radius:10px;min-width:0;width:100%;font:inherit;color:white;padding:10px 12px;cursor:text;user-select:text;margin:0}
+.ds-link{display:flex;align-items:center;gap:9px;margin:12px 0 18px;cursor:pointer}
+#glassDialog .ds-link input{margin:0;width:17px;height:17px}
+.ld-pane[data-pane=groups]{justify-content:flex-start;gap:10px;padding:14px 18px}
+.ld-pane[data-pane=groups] .g-top button{min-width:32px;height:30px;font-size:17px;padding:0 6px;border-radius:8px;color:var(--high)}
+.ld-pane[data-pane=groups] .g-top button:hover,.dg-grid button:hover{background:#ffffff1a}
+.dg-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;flex:1;font-size:16px;line-height:1.55;color:#dbecff}
+.dg-empty svg{width:50px;flex:none}
+.dg-tabs{display:flex;gap:6px;max-width:100%;overflow:auto;scrollbar-width:thin;flex:none;padding-bottom:3px}
+.dg-tabs button{font-size:14px;font-weight:600;background:#ffffff0b;border:1px solid #ffffff18;padding:4px 10px;min-height:31px}
+.dg-tabs button[aria-pressed=true]{background:#a6eafa21;color:#b9f4ff;border-color:#acf7ff47}
+.dg-tabs button small{color:#c3d6e5}
+.dg-tabs bdi,.dg-row bdi{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+.dg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:4px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.dg-grid button{font:500 13px/1.3 Vazir,"Segoe UI",sans-serif;min-height:74px;padding:4px 3px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;white-space:normal;gap:4px;touch-action:manipulation}
+.dg-grid svg,.dg-more span{width:33px;height:33px;flex:none}
+.dg-grid bdi{max-width:100%;display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.dg-more span{display:grid;place-items:center;border:1px dashed #b6e8ff80;border-radius:10px;font-size:19px;color:#bcecff}
+.dg-body{margin-block:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.dg-create,.dg-row{display:flex;gap:6px;align-items:end}
+.dg-create label{flex:1}
+.dg-rows{overflow:auto;max-height:min(310px,36vh);scrollbar-width:thin}
+.dg-row{align-items:center;border-bottom:1px solid #ffffff12;padding:5px 0}
+.dg-row button{padding:0 6px;font-size:16px;min-height:32px;min-width:28px}
+.dg-row button:first-child{flex:1;justify-content:flex-start;min-width:0;font-size:14px}
+.dg-row svg{width:25px;height:25px;flex:none}
+.dg-row select{cursor:pointer;max-width:29%;font-size:13px;padding:4px 6px}
+#glassDialog :is(.dg-red,.dg-error){color:#ffa994}
+#glassDialog .dg-body .gs-pair{margin:0}
+#glassDialog .dg-create button{min-height:40px}
+.dg-over{outline:2px dashed #90f7d8!important;outline-offset:-5px!important;background-color:#275459!important}
+.dg-over [data-gid]:hover{border-color:#9dfbe6;background:#134b47}
+.dg-error:empty{display:none}
+html:is(.cards,.glassEditing) [data-pane=groups] button{cursor:pointer}
+html.glassEditing:not(.full) .gs-catalog :is(#glassHide,#glassTidy){grid-column:span 2;height:32px;flex-direction:row}
+html.glassEditing:not(.full) .hud{display:none}
+@media (max-width:480px){.dg-row{gap:1px}.dg-row select{max-width:25%}.dg-row button{min-width:22px;padding:0 3px}}

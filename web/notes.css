@@ -1,0 +1,90 @@
+/* Keep the tools in view while the memo itself scrolls. */
+.ld-pane[data-pane=note] {
+  justify-content:flex-start;gap:8px;padding:12px 16px 13px;
+  container-type:inline-size;
+}
+.ld-pane[data-pane=note] .dn-head,.dn-tools,
+#glassDialog[data-mode=notes] :is(.dn-title,.dn-search,.dn-meta,.dn-footer,.dn-row){
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.ld-pane[data-pane=note] .dn-head {
+  flex:none;min-height:33px;padding-bottom:6px;border-bottom:1px solid #ffffff26;
+}
+.dn-head strong{font-size:18px;font-weight:650;line-height:1.35;white-space:nowrap}
+.dn-head .dn-tools{gap:4px;pointer-events:auto}
+.dn-tools button{
+  min-width:31px;height:31px;padding:0 6px;border-radius:10px;gap:4px;
+  background:#10203a42;border-color:#ffffff21;color:var(--high);font-size:14px;
+}
+.dn-tools button:hover{background:#ffffff20;border-color:#ffffff48}
+.dn-tools [data-note-action=new]{background:var(--high);color:var(--ink);border-color:transparent}
+.dn-tools [data-note-action=new]:hover{background:white}
+.ld-pane .dn-tools svg.ico{width:18px;height:18px;stroke:currentColor;stroke-width:2}
+.ld-pane[data-pane=note] p.dn-text{
+  display:block;-webkit-line-clamp:unset;flex:1 1 0;min-height:0;
+  width:100%;padding-inline-end:5px;line-height:1.48;font-size:17px;
+  overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;
+  text-align:start;unicode-bidi:plaintext;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--high) #ffffff12;
+}
+.ld-pane[data-pane=note] p.dn-text[data-note-action]{
+  pointer-events:auto;user-select:text;cursor:text;touch-action:pan-y;
+}
+.dn-text:empty::before{content:attr(data-placeholder);opacity:.84;font-size:15px}
+.dn-text:focus-visible,.dn-tools button:focus-visible{outline:2px solid var(--high);outline-offset:1px;border-radius:6px}
+@container (max-width:239px){
+  .dn-head strong{font-size:16px}
+  .dn-head .dn-tools button{padding-inline:4px}
+}
+#glassDialog[data-mode=notes]{
+  width:min(520px,94vw);max-height:92dvh;padding:clamp(14px,3vw,24px);
+  background:radial-gradient(ellipse at 2% -25%,#3b5b7370,transparent 58%),#151e2c;
+  border:1px solid #b5dfff42;
+}
+#glassDialog[data-mode=notes] .dn-btn{
+  color:#e7f2ff;min-height:36px;border-color:#ffffff20;background-color:#ffffff08;
+}
+#glassDialog[data-mode=notes] .dn-btn:hover{border-color:#b4edff99;background-color:#b4edff1a}
+#glassDialog[data-mode=notes] .dn-btn.gs-primary{color:#102235;background:#b4edff;border-color:transparent}
+#glassDialog[data-mode=notes] .dn-btn.gs-primary:hover{background:#d4f5ff}
+#glassDialog[data-mode=notes] .dn-btn:has(svg){padding-inline:8px}
+#glassDialog[data-mode=notes] .dn-input{
+  width:100%;min-width:0;margin:0;padding:10px 12px;border:1px solid #b2d8ff38;
+  border-radius:12px;cursor:text;user-select:text;color:#f5fbff;
+  background:#08101c99;font:inherit;line-height:1.6;scrollbar-width:thin;
+}
+#glassDialog[data-mode=notes] .dn-input:focus{border-color:#a6e6ff;outline:2px solid #a6e6ff18;outline-offset:2px}
+#glassDialog[data-mode=notes] textarea.dn-input{
+  display:block;height:clamp(110px,36vh,340px);resize:vertical;min-height:80px;
+  margin-block:17px 9px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;
+}
+#glassDialog[data-mode=notes] .dn-count{font-size:12px;color:#b1bfce;direction:ltr;white-space:nowrap}
+#glassDialog[data-mode=notes] .dn-footer{justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+#glassDialog[data-mode=notes] .dn-footer button{min-width:min(100px,28vw)}
+#glassDialog[data-mode=notes] .dn-error:not(:empty){color:#ffd2bc;font-size:14px;margin-top:10px}
+#glassDialog[data-mode=notes] .dn-search{margin-block:16px 12px}
+#glassDialog[data-mode=notes] .dn-search button{min-height:44px}
+#glassDialog[data-mode=notes] .dn-notes{
+  display:grid;gap:7px;overflow-y:auto;max-height:55vh;
+  overscroll-behavior:contain;padding:4px;scrollbar-width:thin;scrollbar-color:#567495 transparent;
+}
+#glassDialog[data-mode=notes] .dn-row{
+  background:#ffffff06;border:1px solid #ffffff12;border-radius:13px;
+  min-width:0;padding:7px;gap:5px;
+}
+#glassDialog[data-mode=notes] .dn-row:has([aria-pressed=true]){
+  background:#a5e8ff0e;border-color:#a5e8ff60;
+}
+#glassDialog[data-mode=notes] .dn-preview{
+  flex:1;min-width:0;text-align:start;white-space:normal;justify-content:flex-start;
+  border-color:transparent;background:transparent;padding:4px 6px;line-height:1.5;
+}
+#glassDialog[data-mode=notes] .dn-preview span{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  overflow:hidden;overflow-wrap:anywhere;unicode-bidi:plaintext;
+}
+.dn-preview::before{content:'';flex:none;width:7px;height:7px;background:#ffffff30;border-radius:50%}
+.dn-preview[aria-pressed=true]::before{background:#a5e8ff;box-shadow:0 0 7px #a5e8ff80}
+#glassDialog[data-mode=notes] .dn-confirm{flex-wrap:wrap;font-size:14px}
+#glassDialog[data-mode=notes] .dn-confirm span{margin-inline-end:auto}
+#glassDialog[data-mode=notes] :is(.dn-danger,[data-confirm]){color:#ffbca5;border-color:#ffbca54a}

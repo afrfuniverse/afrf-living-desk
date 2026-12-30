@@ -3,8 +3,10 @@
  const M=window.GlassModel, layer=$('#glassLayer'), panel=$('#glassPanel'), dialog=$('#glassDialog'), open=$('#glassOpen');
  const en=()=>S.lang==='en', T=(fa,eng)=>en()?eng:fa, tex=(v)=>String(v).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
  const num=n=>en()?String(n):Number(n).toLocaleString('fa-IR',{useGrouping:false});
- const title=id=>({clock:T('ساعت','Clock'),calendar:T('تقویم','Calendar'),stats:T('سیستم','System'),focus:T('تمرکز','Focus'),note:T('یادداشت','Memo'),zones:T('جهان','World'),shelf:T('پوشه','Folder')})[id];
+ const cards=window.isDeskLayer===true;
+ const title=id=>({clock:T('ساعت','Clock'),calendar:T('تقویم','Calendar'),stats:T('سیستم','System'),focus:T('تمرکز','Focus'),note:T('یادداشت','Notes'),zones:T('جهان','World'),shelf:T('پوشه','Folder'),groups:T('گروه‌ها','Groups')})[id];
  const glyphs={
+ groups:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>',
  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M3 10h18M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2"/>',
  stats:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9z"/>',
  zones:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
@@ -21,7 +23,7 @@
  // absent on upgrades until Widgets opens. A saved empty layout is intentional.
  const saved=wall?null:get(M.key);
  let deferred=!wall&&(saved===undefined||(saved===null&&get(key)!==null));
- const db=wall?null:M.parse(saved,en());
+ let db=wall?null:M.parse(saved,en()),stamp=saved;
  let p=wall||deferred?M.layout({on:[]},en()):db.list[db.current],selected=p.on[0]||'clock',edit=false,drag=null,prevLang=S.lang;
  let meter={cpu:null,ram:null,batteryLevel:null},shelf={state:'empty',rows:[]},summaries=null,lastMetrics,dayKey='',lastLive='',langStamp='';
  const groupKeys=['docs','images','shortcuts','archives','folders','other'];
@@ -35,17 +37,32 @@
   p=view.current;summaries=view.counts;shelf.truncated=view.partial;
  }
  if(wall)readLive(get(M.live));
+ function reloadLayout(){
+  const raw=get(M.key);if(raw===undefined||raw===stamp)return;
+  stamp=raw;db=M.parse(raw,en());deferred=raw===null;drag=null;
+  p=deferred?M.layout({on:[]},en()):db.list[db.current];
+  if(cards)readCounts();
+  repaint(false);
+ }
+ function readCounts(){
+  try{const live=JSON.parse(get(M.live));summaries=live?.counts||null;shelf.truncated=!!live?.partial}catch{summaries=null}
+ }
+ if(cards)readCounts();
  function save(){
   if(wall)return;
+  if(!deferred&&get(M.key)!==stamp){
+   reloadLayout();notify(T('چیدمان تغییر کرده. دوباره تلاش کن.','The layout changed. Please try again.'));return false;
+  }
   try{
-   if(!deferred)localStorage.setItem(M.key,JSON.stringify(db));
+   if(!deferred){const raw=JSON.stringify(db);localStorage.setItem(M.key,raw);stamp=raw}
+   if(cards)return true; // Studio publishes the minimal snapshot after a storage event.
    const output=JSON.stringify(M.snapshot(p,summaries,shelf.truncated));
    if(output!==lastLive){localStorage.setItem(M.live,output);lastLive=output}
    return true;
   }catch{
    // Never leave an old memo visible when the new snapshot cannot be written.
    lastLive='';
-   try{localStorage.removeItem(M.live)}catch{}
+   if(!cards)try{localStorage.removeItem(M.live)}catch{}
    notify(T('ذخیرهٔ چیدمان ممکن نشد. فضای ذخیره‌سازی را بررسی کن.','Layout could not be saved. Check available storage.'));
    return false;
   }
@@ -62,6 +79,7 @@
  function place(id,node){
   const pos=M.position(id,p.items[id],layer.clientWidth,layer.clientHeight);
   Object.assign(node.style,{left:pos.x+'px',top:pos.y+'px',width:pos.w+'px',height:pos.h+'px',transform:'scale('+pos.k+')'});
+  if(cards)window.maskCards();
  }
  const nodes={};
  for(const id of M.ids){
@@ -153,23 +171,31 @@
   if(current('calendar')&&(force||date!==dayKey))calendar(now);
   dayKey=date;
  }
+ function api(){
+   const here=p;
+   return {p,T,tex,num,dialog,save,repaint,notify,wall,isCurrent:()=>here===p};
+ }
  function drawLayer(){
    layer.dir=T('rtl','ltr');layer.lang=S.lang;
+   if(cards)layer.hidden=!p.direct;
    for(const [id,n] of Object.entries(nodes)){
     n.hidden=!current(id);if(n.hidden){n.replaceChildren();continue}
-    theme(id,n);place(id,n);n.setAttribute('aria-label',title(id));n.tabIndex=edit?0:-1;
+    theme(id,n);place(id,n);n.setAttribute('aria-label',title(id));n.tabIndex=edit||cards?0:-1;
     n.classList.toggle('selected',edit&&id===selected);
     if(id==='clock')n.innerHTML=clockContent();
     if(id==='stats')n.innerHTML=statsContent();
-    if(id==='note'){
+    if(id==='note'&&window.DeskNotes)window.DeskNotes.render(n,api());
+    else if(id==='note'){
      n.innerHTML='<div class="g-top"><strong>'+title(id)+'</strong>'+icon('note')+'</div><p dir="auto"></p>';
      n.querySelector('p').textContent=p.note||T('یادداشتت را اینجا بنویس…','Add a note…');
     }
     if(id==='focus')n.innerHTML='<div class="progress-dial">'+icon('focus')+'</div><div><span></span><strong dir="ltr"></strong></div>';
     if(id==='shelf')renderShelf();
+    if(id==='groups')window.DeskGroups?.render(n,api());
    }
+   if(cards)window.maskCards();
    const requested=current('stats');
-   if(!wall&&lastMetrics!==requested){
+   if(!wall&&!cards&&lastMetrics!==requested){
     lastMetrics=requested;if(!requested)meter={};bridge('glassStats',{value:requested});
    }
    renderStats();tick(true);
@@ -182,9 +208,15 @@
  function reloadLive(){
   if(!wall)return;readLive(get(M.live));drawLayer()
  }
- addEventListener('storage',e=>{if(wall&&(e.key===M.live||e.key===null))reloadLive()});
+ addEventListener('storage',e=>{
+   if(wall){if(e.key===M.live||e.key===null)reloadLive();return}
+   if(e.key===M.key||e.key===null){reloadLayout();if(!cards)save()}
+   if(cards&&e.key===M.live){readCounts();if(current('shelf'))renderShelf()}
+ });
  host?.addEventListener('message',e=>{
    const m=e.data;
+   if(m?.type==='cardsVisible'&&wall)layer.style.visibility=m.value?'hidden':'';
+   if(m?.type==='cardsError'&&!wall&&!cards)notify(T('کنترل مستقیم فعال نشد. از پنل ویجت‌ها استفاده کن.','Desktop controls unavailable. Use the Widgets panel.'));
    if(m?.type==='glassStats'){meter=m;renderStats()}
    if(m?.type==='shelf'&&!wall){
     shelf=m;summaries=fromShelf();
@@ -205,7 +237,8 @@
  function special(id){
   if(id==='clock')return '<div class="gs-pair">'+chip('Analog',T('عقربه‌ای','Analog'),p.analog)+chip('Twelve',T('۱۲ ساعته','12 hour'),p.h12)+'</div>';
   if(id==='calendar')return '<div class="gs-pair">'+chip('Follow',T('خودکار','Auto'),p.autoCal)+chip('Persian',T('شمسی','Persian'),!p.autoCal&&p.jalali)+chip('Gregorian',T('میلادی','Gregorian'),!p.autoCal&&!p.jalali)+'</div>';
-  if(id==='note')return '<textarea id="glassMemo" dir="auto" rows="3" maxlength="112" spellcheck="false" autocomplete="off" aria-describedby="glassMemoHelp" placeholder="'+T('متن یادداشت','Write a memo')+'">'+tex(p.note)+'</textarea><small id="glassMemoHelp">'+T('یادداشت روی دسکتاپ دیده و روی همین دستگاه ذخیره می‌شود. اطلاعات خصوصی ننویس.','Visible on the desktop and saved locally. Avoid private information.')+'</small>';
+  if(id==='note')return '<div class="gs-pair">'+act('ListNotes',T('فهرست','All notes')+' · '+num(p.notes.length))+act('NewNote',T('＋ یادداشت','＋ New note'))+'</div><textarea id="glassMemo" dir="auto" rows="3" maxlength="16000" spellcheck="false" autocomplete="off" aria-describedby="glassMemoHelp" placeholder="'+T('متن یادداشت','Write a note')+'">'+tex(p.note)+'</textarea><small id="glassMemoHelp">'+T('برای ویرایش روی متن دوبار بزن. یادداشت روی دسکتاپ دیده می‌شود. اطلاعات خصوصی ننویس.','Double-click text to edit. Visible on your desktop. Avoid private information.')+'</small>';
+  if(id==='groups')return act('Groups',T('مدیریت گروه‌ها','Manage groups'),'class="gs-wide" '+(!host?'disabled':''))+'<small>'+T('برنامه، میان‌بر یا پوشه را روی گروه رها کن. تنها نشانی ذخیره می‌شود. گروه‌ها در همهٔ چیدمان‌ها مشترک‌اند.','Drop an app, shortcut or folder on a group. Only local references are saved. Groups are shared across layouts.')+'</small>';
   if(id==='stats')return '<small>'+T('مصرف کل سیستم و وضعیت باتری از ویندوز خوانده می‌شود.','Live CPU, memory and battery readings from Windows.')+'</small>';
   if(id==='focus')return '<div class="gs-pair">'+act('Start',S.end?T('مکث','Pause'):S.remain?T('ادامه','Resume'):T('شروع','Start'))+act('ResetTimer',T('از اول','Reset'))+'</div><small>'+T('زمان تمرکز با جزایر آسمانی مشترک است.','Shares the Skyhaven focus timer.')+'</small>';
   if(id==='zones')return '<div class="gs-pair">'+[1,2].map(n=>list('Zone'+n,M.zones,M.zones.map(tzLabel),p['zone'+n])).join('')+'</div>';
@@ -223,16 +256,18 @@
   <div class="gs-body">
    <div class="gs-pair"><select id="glassLayouts" aria-label="${T('چیدمان‌ها','Layouts')}">${options}</select>${act('New',T('＋ ذخیره با نام','＋ Save as'))}${act('Manage','•••','aria-label="'+T('مدیریت چیدمان','Manage layout')+'"')}</div>
    <div class="gs-catalog">${M.ids.map(id=>'<button type="button" aria-pressed="'+current(id)+'" data-toggle="'+id+'">'+icon(id)+title(id)+'</button>').join('')}
-   ${act('Hide',ico('power')+T('خاموش','Hide all'),!p.on.length?'disabled':'')}</div>
-   <small>${T('برای ویرایش، روی ویجت در تصویر بزن و آن را بکش.','Select a widget on the scene and drag to move.')}</small>
+   ${act('Tidy',T('چینش مرتب','Tidy up'),p.on.length<2?'disabled':'')}${act('Hide',ico('power')+T('خاموش','Hide all'),!p.on.length?'disabled':'')}</div>
+   ${chip('Direct',T('کنترل روی دسکتاپ','Desktop controls')+' · '+(p.direct?T('روشن','On'):T('خاموش','Off')),p.direct)}
+   <small>${p.direct?T('برای تغییر اندازه روی قاب دوبار بزن. برای دسترسی به آیکون‌های زیر کارت‌ها، کنترل را خاموش کن.','Double-click a frame to resize. Turn controls off to reach icons underneath.'):T('کارت‌ها پشت آیکون‌ها هستند. برای کار با آن‌ها روی دسکتاپ، کنترل را روشن کن.','Cards appear behind icons. Turn controls on to use them on the desktop.')}</small>
    ${p.on.length?`<div class="gs-selected"><span>${T('تنظیمات','Customize')}</span>${list('Target',p.on,p.on.map(title),selected)}</div>
    ${special(selected)}
+   ${act('Dimensions',T('اندازه','Size')+' <bdi dir="ltr">'+a.width+' × '+a.height+'</bdi>','class="gs-wide"')}
    <div class="gs-palette" dir="ltr">${colors.map(c=>'<button aria-pressed="'+(a.tone===c)+'" type="button" data-tone="'+c+'" style="--c:'+c+'" aria-label="'+c+'"></button>').join('')}<input type="color" id="glassColor" value="${a.tone}" aria-label="${T('رنگ دلخواه','Custom colour')}"></div>
    ${line('opacity',T('تیرگی','Tint'),95)}
    ${line('blur',T('ماتی','Frost'),34)}
    ${line('halo',T('نور نئون','Neon'),100)}
    ${line('curve',T('گردی','Corners'),54)}
-   ${line('scale',T('اندازه','Size'),165,65)}
+   ${line('scale',T('مقیاس','Scale'),165,65)}
    <div class="gs-pair">${chip('Frame',T('قاب','Frame'),a.frame)}${list('Font',[0,1,2,3],T(['وزیرمتن','ساده','تک‌فاصله','کلاسیک'],['Vazirmatn','Clean','Mono','Classic']),a.font)}</div>
    <div class="gs-pair">${act('CopyStyle',T('سبک برای همه','Style all'))}${act('Reset',T('بازنشانی ویجت','Reset widget'))}</div>`:'<div class="gs-empty">'+T('با انتخاب یک ویجت آن را اضافه کن.','Select a widget to add it.')+'</div>'}
    <small>${T('رایگان • ذخیرهٔ خودکار روی دستگاه','Free • Saved automatically on this device')}</small>
@@ -313,12 +348,18 @@
   const d=b.dataset;
   if(d.toggle){
     if(current(d.toggle))p.on=p.on.filter(x=>x!==d.toggle);
-    else{p.on.push(d.toggle);selected=d.toggle}
+    else{p.on.push(d.toggle);selected=d.toggle;if(['note','groups'].includes(selected))p.direct=true;M.makeRoom(p,selected)}
   }else if(d.tone)p.items[selected].tone=d.tone;
   else switch(b.id){
    case 'glassDone':mode(false);return;
    case 'glassNew':profileDialog(true);return;
    case 'glassManage':profileDialog(false);return;
+   case 'glassDirect':p.direct=!p.direct;break;
+   case 'glassTidy':if(!M.tidy(p)){notify(T('فضا کافی نیست. اندازهٔ برخی کارت‌ها را کوچک کن.','Not enough space. Try smaller widgets.'));return}break;
+   case 'glassListNotes':window.DeskNotes.open(api(),'list');return;
+   case 'glassNewNote':window.DeskNotes.open(api(),'new');return;
+   case 'glassGroups':window.DeskGroups.open(api());return;
+   case 'glassDimensions':dimensions(selected);return;
    case 'glassFolder':folderDialog();return;
    case 'glassHide':p.on=[];break;
    case 'glassAnalog':p.analog=!p.analog;break;
@@ -338,7 +379,8 @@
  panel.addEventListener('input',e=>{
   const b=e.target,id=selected,a=p.items[id];
   if(b.id==='glassMemo'){
-   p.note=M.safeText(b.value,112);nodes.note.querySelector('p').textContent=p.note;save();return;
+   p.note=M.safeText(b.value,16000);p.notes.find(x=>x.id===p.noteId).text=p.note;
+   nodes.note.querySelector('p').textContent=p.note;save();return;
   }
   if(b.id==='glassColor'){
    a.tone=b.value;panel.querySelectorAll('[data-tone]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tone===a.tone));
@@ -355,15 +397,24 @@
     case 'glassFont':p.items[selected].font=Number(b.value);break;
     case 'glassZone1':p.zone1=b.value;break;
     case 'glassZone2':p.zone2=b.value;break;
-    default:save();return;
+    default:if(b.dataset.param==='scale'){M.makeRoom(p,selected);place(selected,nodes[selected])}save();return;
    }
    repaint();
  });
  const constrain=v=>Math.max(0,Math.min(1,v));
+ const ignore='button,input,textarea,select,[data-note-action],[data-group-action]';
+ function dimensions(id){
+  if(!current(id)||dialog.open)return;
+  window.DeskSize.open(api(),id,title(id),()=>place(id,nodes[id]));
+ }
  for(const [id,n] of Object.entries(nodes)){
+  n.ondblclick=e=>{
+   if((!edit&&!cards)||full||e.target.closest(ignore))return;
+   e.preventDefault();dimensions(id);
+  };
   n.onpointerdown=e=>{
-    if(!edit||full||e.button!==0||drag)return;e.preventDefault();
-    activate(id);n.focus();const a=p.items[id];
+    if((!edit&&!cards)||full||e.button!==0||drag||e.target.closest(ignore))return;e.preventDefault();
+    if(edit)activate(id);n.focus({preventScroll:true});const a=p.items[id];
     drag={id,pointer:e.pointerId,x:e.clientX,y:e.clientY,a:a.x,b:a.y};
     n.setPointerCapture(e.pointerId);
   };
@@ -374,13 +425,15 @@
   };
   n.onlostpointercapture=()=>{if(drag?.id===id){drag=null;save()}};
   n.onkeydown=e=>{
-   if(!edit||full||!e.key.startsWith('Arrow'))return;e.preventDefault();activate(id);
+   if((!edit&&!cards)||full||e.target!==n)return;
+   if(e.key==='Enter'){dimensions(id);return}
+   if(!e.key.startsWith('Arrow'))return;e.preventDefault();if(edit)activate(id);
    const a=p.items[id],diff=e.shiftKey?.05:.01;
    a.x=constrain(a.x+(e.key==='ArrowRight'?diff:e.key==='ArrowLeft'?-diff:0));
    a.y=constrain(a.y+(e.key==='ArrowDown'?diff:e.key==='ArrowUp'?-diff:0));place(id,n);save();
   }
  }
- if(!wall){
+ if(!wall&&!cards){
   open.onclick=()=>mode(!edit);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&edit&&!full&&!dialog.open&&!document.querySelector('dialog[open]')){mode(false);e.stopImmediatePropagation()}},true);
   new MutationObserver(()=>{if(prevLang!==S.lang){prevLang=S.lang;language();repaint(false)}}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
@@ -388,7 +441,7 @@
  }
  let activeTimer=!!S.end;
  setInterval(()=>{
-   if(wall&&S.lang!==prevLang){prevLang=S.lang;drawLayer()}
+   if((wall||cards)&&S.lang!==prevLang){prevLang=S.lang;drawLayer()}
    if(activeTimer!==!!S.end){activeTimer=!!S.end;if(edit&&selected==='focus')drawPanel()}
    tick();
  },1000);

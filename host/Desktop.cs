@@ -70,9 +70,9 @@ internal sealed class Desktop {
             throw new InvalidOperationException("Could not position wallpaper.");
     }
     internal bool Alive(nint h) => IsWindow(Parent)&&IsWindow(IconView)&&GetParent(h)==Parent&&Screen.PrimaryScreen?.Bounds==Area;
-    internal static bool IsCovered(nint studio) {
+    internal static bool IsCovered(nint studio,nint cards) {
         nint w=GetForegroundWindow();
-        if(w==0||w==studio||IsIconic(w)||!GetWindowRect(w,out var r))return false;
+        if(w==0||w==studio||w==cards||IsIconic(w)||!GetWindowRect(w,out var r))return false;
         var s=Screen.PrimaryScreen!.Bounds;
         if(r.L>s.Left+1 || r.T>s.Top+1 || r.R<s.Right-1 || r.B<s.Bottom-1)return false;
         var name=new StringBuilder(128);GetClassName(w,name,128);

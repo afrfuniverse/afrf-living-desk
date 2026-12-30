@@ -44,7 +44,7 @@
    <div class="aboutHero">
     <button id="aboutClose" type="button" aria-label="${t('بستن','Close')}" autofocus>${icon('close')}</button>
     <div class="aboutIntro">
-     <div class="aboutVersion">${t('نسخه','Version')} <bdi dir="ltr">v0.3.0 • Glass</bdi></div>
+     <div class="aboutVersion">${t('نسخه','Version')} <bdi dir="ltr">v0.4.0 • Studio</bdi></div>
      <h2 id="aboutTitle" dir="ltr" aria-label="${title()}">AFRF Living Desk</h2>
      <p>${t('پس‌زمینه‌های زنده و تعاملی ویندوز که نورشون در طول روز تغییر می‌کنه.','Interactive Windows wallpapers that change with the light of day.')}</p>
     </div>

@@ -216,10 +216,51 @@ test('unsafe text controls, blank names and overlong labels are normalized witho
   assert.equal(result.note, 'صبح\nشب');
   assert.equal(M.layout({name: '   '}, true).name, 'My desktop');
   assert.equal(M.layout({name: 'ع'.repeat(60)}).name.length, 32);
-  assert.equal(M.layout({note: 'a'.repeat(300)}).note.length, 112);
+  assert.equal(M.layout({note: 'a'.repeat(300)}).note.length, 300);
+  assert.equal(M.layout({note:'س'.repeat(17000)}).note.length,16000);
   assert.equal(M.safeText({}, 10), '');
 });
 
+test('only the selected note appears in the passive wallpaper, even with multiple layouts',()=>{
+ const legacy=M.layout({on:['note'],note:'متن\nقدیمی'});
+ assert.equal(legacy.notes[0].text,legacy.note);
+ const layout=M.layout({...legacy,notes:[...legacy.notes,{id:'work',text:'Jobs'},{id:'work',text:'duplicate'}],noteId:'work'});
+ assert.equal(new Set(layout.notes.map(n=>n.id)).size,3);
+ assert.equal(layout.note,'Jobs');
+ assert.equal(layout.direct,true);
+ const raw=JSON.stringify(M.snapshot(layout));
+ assert.ok(raw.includes('Jobs'));assert.doesNotMatch(raw,/قدیمی|duplicate|noteId|notes/);
+ const copy=M.layout(layout);copy.notes[0].text='Changed';
+ assert.notEqual(copy.notes[0].text,layout.notes[0].text);
+});
+test('resize looks for space without moving other widgets or changing dimensions',()=>{
+ const layout=M.layout({on:M.ids,items:{note:{width:350,height:240}}});
+ const {note,...others}=structuredClone(layout.items);
+ M.makeRoom(layout,'note');
+ const pos=id=>M.position(id,layout.items[id],1280,720);
+ const a=pos('note');
+ assert.equal(a.w,350);assert.equal(a.h,240);
+ for(const [id,before] of Object.entries(others)){
+  assert.deepEqual(layout.items[id],before);
+  const b=pos(id);assert.ok(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y);
+ }
+});
+test('tidy clears overlaps without changing sizes and rolls back a crowded layout',()=>{
+ const p=M.layout({on:M.ids,items:{note:{width:350,height:240}}});
+ for(const a of Object.values(p.items))a.x=a.y=0.8;
+ assert.equal(M.tidy(p),true);
+ assert.equal(p.items.note.height,240);
+ const boxes=[];
+ for(const id of M.ids){
+  const {x,y,w,h,k}=M.position(id,p.items[id],1280,720);
+  for(const b of boxes)assert.ok(x+w*k<=b.x||b.x+b.w<=x||y+h*k<=b.y||b.y+b.h<=y);
+  boxes.push({x,y,w:w*k,h:h*k});
+ }
+ for(const a of Object.values(p.items))Object.assign(a,{width:1200,height:680});
+ const copy=structuredClone(p);assert.equal(M.tidy(p),false);assert.deepEqual(p,copy);
+ const c=M.position('clock',{width:220,height:154,scale:100,x:0,y:0},1280,720);
+ close(c.w*c.k,220,'independent width');close(c.h*c.k,154,'independent height');
+});
 test('styles and coordinates clamp to limits, reject malformed values and round discrete controls', () => {
   const item = config => M.layout({items: {clock: config}}).items.clock;
   const lo = {opacity:0, blur:0, halo:0, curve:0, font:0, scale:65, x:0, y:0};

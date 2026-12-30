@@ -1,4 +1,4 @@
-AFRF Living Desk   |   0.3.0   |   Windows x64   |   فارسی / English
+AFRF Living Desk   |   0.4.0   |   Windows x64   |   فارسی / English
 
 راهنمای شروع
 
@@ -23,13 +23,38 @@ AFRF Living Desk   |   0.3.0   |   Windows x64   |   فارسی / English
 
 «ساعت» را عقربه‌ای یا دیجیتال کن، تقویم شمسی یا میلادی را انتخاب کن و در «جهان» ساعت دو منطقهٔ زمانی را ببین.
 «سیستم» مصرف کل پردازنده و حافظه و در صورت دسترسی وضعیت باتری را نشان می‌دهد. خط تیره یعنی داده هنوز در دسترس نیست.
-«تمرکز» با تایمر جزایر آسمانی مشترک است. «یادداشت» روی دسکتاپ دیده می‌شود و به صورت متن ساده ذخیره می‌شود.
-«ذخیره با نام» یادداشت را هم کپی می‌کند. از نوشتن اطلاعات محرمانه خودداری کن.
+«تمرکز» با تایمر جزایر آسمانی مشترک است.
 
-دسترسی به پوشه اختیاری و فقط خواندنی است. «پوشه» را فعال کن، «انتخاب و مرور پوشه» و سپس «انتخاب پوشه» را بزن.
-برنامه تا ۴۰۰ مورد از سطح اول پوشهٔ محلی را فهرست می‌کند. برای دیدن تغییرها «تازه‌سازی» را بزن.
-برنامه محتوای فایل‌ها را نمی‌خواند و وارد زیرپوشه‌ها نمی‌شود.
-انتخاب هر ردیف آن مورد را در اکسپلورر نشان می‌دهد. برنامه فایلی را اجرا، جابه‌جا یا حذف نمی‌کند.
+کار مستقیم با کارت‌ها در برنامهٔ ویندوز
+
+«یادداشت» یا «گروه‌ها» را فعال کن تا «کنترل روی دسکتاپ» هم روشن شود. «قفل و پایان» و «تنظیم به‌عنوان پس‌زمینه» را بزن.
+وقتی پس‌زمینه فعال است، کارت‌ها روی آیکون‌ها قرار می‌گیرند. برای دسترسی به آیکون زیر کارت، قاب را بکش یا
+در «ویجت‌ها» گزینهٔ «کنترل روی دسکتاپ» را خاموش کن. همیشه می‌توانی از پنل استفاده کنی.
+روی قاب دوبار کلیک کن یا «اندازه» را بزن. عرض و ارتفاع را جداگانه تنظیم کن یا «حفظ نسبت عرض و ارتفاع» را روشن کن.
+برای اعمال اندازهٔ جدید «ذخیره» را بزن. با «انصراف» اندازهٔ قبلی باقی می‌ماند.
+
+یادداشت‌ها
+
+برای ویرایش روی متن و برای ساخت یادداشت تازه روی جای خالی بخش متن دوبار کلیک کن. مداد و ＋ هم همین کار را می‌کنند.
+در ویرایشگر «ذخیره» یا Ctrl+Enter را بزن. متن بلند به خط بعد می‌رود. برای خواندن ادامهٔ آن داخل کارت پیمایش کن.
+«فهرست یادداشت‌ها» را باز کن و در متن جست‌وجو کن. هر بار یک یادداشت را برای نمایش روی کارت انتخاب کن.
+در هر چیدمان تا ۵۰ یادداشت با سقف ۱۶٬۰۰۰ نویسه برای هر یادداشت جا می‌گیرد. یادداشت قبلی‌ات در همان پروفایل باقی می‌ماند.
+متن‌ها روی همین دستگاه ذخیره می‌شوند. «ذخیره با نام» همهٔ یادداشت‌ها را کپی می‌کند. اطلاعات محرمانه ننویس.
+
+گروه‌های برنامه و پوشه
+
+در «گروه‌ها» با ＋ یک گروه بساز. پوشهٔ محلی، برنامهٔ exe یا میان‌بر سادهٔ lnk را روی گروه رها کن.
+میان‌بر باید به برنامه یا پوشهٔ محلی برسد و آرگومان نداشته باشد. فقط برنامه‌هایی را اضافه کن که به آن‌ها اعتماد داری.
+اگر کشیدن و رها کردن کار نکرد، از «مدیریت گروه‌ها» دکمهٔ «برنامه یا میان‌بر» یا «پوشه» را بزن.
+با کلیک روی هر مورد مقصدش باز می‌شود. برای تغییر ترتیب از فلش‌ها استفاده کن. برای انتقال، مورد را روی نام گروه دیگر بکش.
+تا ۳۲ گروه با حداکثر ۱۰۰ مورد در هر گروه می‌توانی بسازی. گروه‌ها بعد از خروج می‌مانند و بین همهٔ چیدمان‌ها مشترک‌اند.
+حذف مورد یا گروه، اصل برنامه یا پوشه را تغییر نمی‌دهد. اگر مسیر عوض شد، مورد را حذف و دوباره اضافه کن.
+
+مرور موقت پوشه
+
+«پوشه» را فعال کن، «انتخاب و مرور پوشه» و سپس «انتخاب پوشه» را بزن.
+این ویجت فقط خواندنی است و تا ۴۰۰ مورد از سطح اول پوشهٔ محلی را فهرست می‌کند. برای دیدن تغییرها «تازه‌سازی» را بزن.
+ویجت پوشه محتوای فایل‌ها را نمی‌خواند و وارد زیرپوشه‌ها نمی‌شود. انتخاب هر ردیف آن مورد را در اکسپلورر نشان می‌دهد.
 روی تصویر فقط تعدادها دیده می‌شوند. «قطع دسترسی» انتخاب پوشه را پاک می‌کند. پس از خروج کامل باید دوباره پوشه را انتخاب کنی.
 
 محیط‌ها و کنترل‌ها
@@ -95,14 +120,39 @@ All widgets and style controls are free. No account, subscription or internet co
 
 Choose a digital or analog clock, a Persian or Gregorian calendar and two time zones in World.
 System shows overall CPU and RAM use, plus battery status when available. A dash means no reading yet.
-Focus shares the Skyhaven timer. Your memo appears on the desktop and is stored locally as plain text.
-Save as also copies your memo. Keep sensitive information out of memos.
+Focus shares the Skyhaven timer.
 
-Folder access is optional and read-only. Enable Folder, select Choose and browse folder, then Choose folder.
-View up to 400 top-level entries from a local folder. Use Refresh to check for changes.
-Living Desk does not scan subfolders or read file contents.
-Select a row to highlight the item in Explorer. Living Desk never launches, moves or deletes it.
-Only group counts appear on the wallpaper. Choose Disconnect to clear the selection.
+Desktop controls in the Windows app
+
+Enable Notes or Groups to turn on Desktop controls. Select Lock & done and Set as wallpaper.
+While the wallpaper is active, cards receive clicks above desktop icons. To reach a covered icon,
+drag the card by its frame or turn off Desktop controls in Widgets. You can still use the studio.
+Double-click a frame or choose Size. Set width and height independently or turn on Keep proportions.
+Select Save to apply the new size or Cancel to keep the previous one.
+
+Notes
+
+Double-click text to edit it or the blank area inside the note body to add a note. You can also use the pencil or ＋.
+In the editor, choose Save or press Ctrl+Enter. Long lines wrap. Scroll inside the card to read to the end.
+Open Notes list to search, display, edit or delete notes. The card shows one note at a time.
+Each layout holds up to 50 notes of up to 16,000 characters each. Your old memo carries over in the same profile.
+Save as copies all notes in a layout. Notes are saved locally as plain text. Avoid confidential information.
+
+Groups for apps and folders
+
+In Groups, choose ＋ to create a named group. Drop a local folder, .exe app or simple .lnk shortcut onto it.
+Shortcuts must point to a local app or folder without arguments. Only add apps you trust.
+If dropping is unavailable, choose Manage groups and select App or shortcut or Folder.
+Click an item to open it. Use the arrows in Manage groups to reorder items or drag an item onto another group tab.
+Up to 32 groups of 100 items each persist across sessions. All layouts share these groups.
+Removing an item or group leaves the originals in place. If a target moves, remove its reference and add it again.
+
+Folder for this session
+
+Enable Folder, select Choose and browse folder, then Choose folder.
+The read-only Folder widget lists up to 400 top-level entries from a local folder. Use Refresh to check for changes.
+This widget does not scan subfolders or read file contents. Select a row to highlight the item in Explorer.
+Only counts appear on the wallpaper. Choose Disconnect to clear the selection.
 After quitting the app, select a folder again next time.
 
 Scenes and controls

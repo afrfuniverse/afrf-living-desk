@@ -37,6 +37,9 @@ sealed class Studio:Form {
     const string StudioPage=LocalSite+"index.html";
     const string AboutLink=LocalSite+"about-link/";
     readonly WebView2 editor=new();
+    readonly LaunchGroups groups;
+    DesktopCards? cards;
+    bool cardsVisible,picking;
     readonly GlassShelf shelf=new();
     readonly NotifyIcon tray=new();
     readonly SystemLoad systemLoad=new();
@@ -65,6 +68,7 @@ sealed class Studio:Form {
         this.toggle=toggle;this.startup=startup;test=temporary!=null;
         profile=temporary??
           Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AFRF",Program.ProfileName,"WebView");
+        groups=new LaunchGroups(profile);
         Text="AFRF Living Desk";BackColor=Color.FromArgb(13,16,22);
         appIcon=Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;
         Icon=appIcon;StartPosition=FormStartPosition.CenterScreen;
@@ -75,7 +79,7 @@ sealed class Studio:Form {
         ClientSize=new Size(Math.Min(area.Width-45,(int)(1300*scale)),Math.Min(area.Height-90,(int)(780*scale)));
         if(test){StartPosition=FormStartPosition.Manual;Location=new Point(-23000,-23000);ShowInTaskbar=false;}
         Controls.Add(editor);editor.Dock=DockStyle.Fill;editor.DefaultBackgroundColor=BackColor;
-        editor.AllowExternalDrop=false;
+        editor.AllowExternalDrop=true;
         var menu=new ContextMenuStrip();
         menu.Items.AddRange(new ToolStripItem[]{openItem,pauseItem,stopItem,new ToolStripSeparator(),exitItem});
         openItem.Click+=(_,_)=>Restore();
@@ -144,7 +148,8 @@ sealed class Studio:Form {
         bool hidden=!Visible||WindowState==FormWindowState.Minimized;
         var powerStatus=SystemInformation.PowerStatus;
         bool power=powerStatus.PowerLineStatus==PowerLineStatus.Offline;
-        covered=!test&&automatic&&Desktop.IsCovered(Handle);
+        covered=!test&&automatic&&Desktop.IsCovered(Handle,cards?.Handle??0);
+        SyncCards();
         bool stop=locked||covered;
         var a=(stop||hidden,false,power);
         var b=(stop||FullscreenPreview,!hidden,power);
@@ -156,6 +161,7 @@ sealed class Studio:Form {
         else if(systemLoad.ReadIfDue(powerStatus) is { } stats){
             if(showStudio)Send(editor,stats);
             if(showWallpaper)Send(player,stats);
+            if(cardsVisible)Send(cards?.View,stats);
         }
         cursor.Enabled=interactive&&!paused&&!stop&&!FullscreenPreview&&surface!=null&&!pending&&!test;
     }
@@ -213,7 +219,23 @@ sealed class Studio:Form {
             Send(editor,new{type="aboutLinkError"});
         }
     }
-    async Task Init(WebView2 view,bool wallpaper){
+    void SyncCards(){
+        bool visible=cards?.RefreshVisibility(!pending&&!locked&&!FullscreenPreview&&!exit)==true;
+        if(visible!=cardsVisible){cardsVisible=visible;Send(player,new{type="cardsVisible",value=visible});}
+    }
+    void CardsFailed(){
+        cards?.Shutdown();cards=null;SyncCards();
+        Send(editor,new{type="cardsError"});
+    }
+    async Task MakeCards(Desktop host){
+        try{
+            var layer=cards=new DesktopCards(host,test);
+            layer.CloseRequested=()=>{if(cards==layer){CardsFailed();Restore();}};
+            _=layer.Handle;_=layer.View.Handle;
+            await Init(layer.View,false,true);
+        }catch(Exception){if(!exit)CardsFailed();}
+    }
+    async Task Init(WebView2 view,bool wallpaper,bool tools=false){
         await view.EnsureCoreWebView2Async(environment);
         var core=view.CoreWebView2;
         if(test)core.IsMuted=true;
@@ -223,8 +245,8 @@ sealed class Studio:Form {
         opt.AreBrowserAcceleratorKeysEnabled=false;opt.IsZoomControlEnabled=false;
         opt.IsStatusBarEnabled=false;opt.IsPinchZoomEnabled=false;
         opt.AreHostObjectsAllowed=false;opt.IsPasswordAutosaveEnabled=false;opt.IsGeneralAutofillEnabled=false;
-        var page=StudioPage+(wallpaper?"?desktop":"");
-        if(wallpaper)core.NewWindowRequested+=(_,e)=>e.Handled=true;
+        var page=tools?LocalSite+"desk.html":StudioPage+(wallpaper?"?desktop":"");
+        if(wallpaper||tools)core.NewWindowRequested+=(_,e)=>e.Handled=true;
         else core.NewWindowRequested+=OpenAboutLink;
         core.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
         core.NavigationStarting+=(_,e)=>e.Cancel=e.Uri!=page;
@@ -236,15 +258,21 @@ sealed class Studio:Form {
             if(e.Source!=page||view.IsDisposed||exit)return;
             using var doc=JsonDocument.Parse(e.WebMessageAsJson);
             var msg=doc.RootElement;
-            if(msg.GetProperty("type").GetString()=="ready"){ready.TrySetResult();return;}
+            var kind=msg.GetProperty("type").GetString();
+            if(kind=="ready"){ready.TrySetResult();return;}
+            if(!wallpaper&&kind=="groups"){GroupsMessage(view,msg,e);return;}
+            if(tools){
+                if(kind=="cardBounds"&&cards?.View==view){cards.UpdateBounds(msg);SyncCards();}
+                return;
+            }
             if(!wallpaper)Receive(msg);
         };
         core.NavigationCompleted+=(_,e)=>{if(!e.IsSuccess)ready.TrySetException(new IOException(e.WebErrorStatus.ToString()));};
         core.ProcessFailed+=(_,e)=>{
             if(e.ProcessFailedKind is not (CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited))return;
-            if(!IsDisposed&&IsHandleCreated)BeginInvoke(()=>{if(wallpaper&&player==view){Stop(false,true);Restore();}else if(!wallpaper){exit=true;Close();}});
+            if(!IsDisposed&&IsHandleCreated)BeginInvoke(()=>{if(tools){if(cards?.View==view)CardsFailed();}else if(wallpaper&&player==view){Stop(false,true);Restore();}else if(!wallpaper){exit=true;Close();}});
         };
-        if(test&&startup.IsLogin&&!wallpaper){
+        if(test&&startup.IsLogin&&!wallpaper&&!tools){
             // Reproduce an upgrade before either editor script sees the disposable profile.
             await core.AddScriptToExecuteOnDocumentCreatedAsync("""
                 if(localStorage.getItem('living-desk.v1')===null) localStorage.setItem('living-desk.v1', JSON.stringify({
@@ -255,9 +283,49 @@ sealed class Studio:Form {
         }
         core.Navigate(page);
         await ready.Task.WaitAsync(TimeSpan.FromSeconds(16));
+        if(tools){SyncCards();return;}
         if(!wallpaper)initialized=true;
         else lastPlayer=null; // A health tick before navigation could not deliver the initial state.
         Sync();
+    }
+    void GroupsMessage(WebView2 view,JsonElement msg,CoreWebView2WebMessageReceivedEventArgs e){
+        string Read(string k)=>msg.TryGetProperty(k,out var x)&&x.ValueKind==JsonValueKind.String?x.GetString()??"":"";
+        string action=Read("action"),gid=Read("groupId");
+        if(action=="list"){Send(view,groups.Snapshot());return;}
+        bool Allowed()=>!exit&&!locked&&!pending&&!fullscreen&&initialized&&!view.IsDisposed&&
+           (view==editor?Visible&&WindowState!=FormWindowState.Minimized:cards?.View==view&&cardsVisible);
+        if(!Allowed()||picking)return;
+        void Share(object response){Send(view,response);Send(view==editor?cards?.View:editor,groups.Snapshot());}
+        if(action=="drop"){
+            try{
+                var files=e.AdditionalObjects?.OfType<CoreWebView2File>().Take(101).Select(x=>x.Path).ToArray()??[];
+                Share(groups.Add(gid,files));
+            }catch(Exception){Send(view,groups.Snapshot("unsupported"));}
+            return;
+        }
+        if(action is "files" or "folder"){
+            if(test)return;
+            BeginInvoke(()=>{
+                if(!Allowed()||picking)return;
+                picking=true;
+                try{
+                    var owner=view.FindForm();
+                    if(action=="files"){
+                        using var select=new OpenFileDialog{Filter=T("برنامه و میان‌بر","Apps and shortcuts")+"|*.exe;*.lnk",Multiselect=true,
+                            DereferenceLinks=false,CheckFileExists=true,AddToRecent=false,RestoreDirectory=true};
+                        if(select.ShowDialog(owner)==DialogResult.OK&&Allowed())Share(groups.Add(gid,select.FileNames));
+                    }else{
+                        using var select=new FolderBrowserDialog{ShowNewFolderButton=false,AddToRecent=false};
+                        if(select.ShowDialog(owner)==DialogResult.OK&&Allowed())Share(groups.Add(gid,[select.SelectedPath]));
+                    }
+                }catch(Exception){Send(view,groups.Snapshot("error"));}
+                finally{picking=false;}
+            });return;
+        }
+        if(action=="open"&&(test||!view.ContainsFocus))return;
+        int index=msg.TryGetProperty("index",out var position)&&position.TryGetInt32(out int i)?i:-1;
+        var result=groups.Command(action,gid,Read("id"),Read("name"),Read("target"),index);
+        if(action=="open")Send(view,result);else Share(result);
     }
     async Task StartupAction(bool? enable=null,bool manage=false){
         if(startupBusy||exit)return;
@@ -340,6 +408,8 @@ sealed class Studio:Form {
                     if(exit||surface==null)return;
                 }
             }
+            await MakeCards(desktop);
+            if(exit||surface==null)return;
             tray.Visible=!test;
             Send(player,new{type="pause",value=paused});
             Send(editor,new{type="wall",active=true,feedback=!atLogin});
@@ -352,6 +422,7 @@ sealed class Studio:Form {
     }
     void Stop(bool feedback,bool fail=false){
         cursor.Stop();
+        cards?.Shutdown();cards=null;cardsVisible=false;
         var win=surface;player=null;surface=null;desktop=null;lastPlayer=null;
         if(win!=null&&!win.IsDisposed)win.Dispose();
         tray.Visible=false;
@@ -583,7 +654,7 @@ sealed class Studio:Form {
         await Task.Delay(350);
         await Capture("orbit-wallpaper");
         await c.ExecuteScriptAsync("document.documentElement.classList.remove('desktop');scale()");
-        await c.ExecuteScriptAsync("$('#glassOpen').click();$('#glassNew').click();$('#glassName').value='Glass QA';$('#glassNameForm').requestSubmit()");
+        await c.ExecuteScriptAsync("$('#glassOpen').click();$('#glassNew').click();$('#glassName').value='Studio';$('#glassNameForm').requestSubmit()");
         await Assert(editor,"$('#glassLayouts').options.length===2 && $('#glassLayouts').value==='1'");
         await c.ExecuteScriptAsync("$('#glassTarget').value='clock';$('#glassTarget').dispatchEvent(new Event('change',{bubbles:true}))");
         await Assert(editor,"!!$('#glassAnalog')");
@@ -603,6 +674,63 @@ sealed class Studio:Form {
         const string populated="document.querySelectorAll('.ld-pane:not([hidden])').length===7 && !!$('.dial') && $('[data-pane=calendar]').style.getPropertyValue('--frost')==='23px' && $('[data-pane=note] p').textContent==='Test <em>tag</em>' && !$('[data-pane=note] em')";
         await Assert(editor,populated,true);
         await Assert(testView,populated,true);
+        await MakeCards(target);
+        if(cards==null)throw new IOException("Missing desktop interaction layer");
+        var widgets=cards.View;
+        await Assert(widgets,populated,true);
+        await Task.Delay(550);
+        if(!cardsVisible||cards.Region==null||!cards.Region.IsVisible(120,130)||cards.Region.IsVisible(1880,1010))
+            throw new IOException("Unexpected desktop controls region "+cardsVisible+" "+cards.Bounds+" "+await widgets.ExecuteScriptAsync("JSON.stringify({last,frame,w:innerWidth,h:innerHeight})"));
+        report.Add("OK interactive region does not intercept the rest of the desktop");
+        await widgets.ExecuteScriptAsync("document.querySelector('[data-note-action=new]').click()");
+        await Assert(widgets,"!!$('#deskNoteText')",true);
+        await widgets.ExecuteScriptAsync("""
+            $('#deskNoteText').value='Project ideas\n'+'A long note — متن فارسی\n'.repeat(100)+'Last line';
+            $('#deskNoteSave').click();
+            """);
+        await Assert(editor,"$('#glassMemo')?.value.endsWith('Last line')",true);
+        await Assert(testView,"$('.dn-text').textContent.endsWith('Last line')",true);
+        await Assert(widgets,"(()=>{let n=$('.dn-text');n.scrollTop=n.scrollHeight;return n.scrollTop>0 && n.scrollTop+n.clientHeight>=n.scrollHeight-1})()");
+        await widgets.ExecuteScriptAsync("$('[data-pane=note]').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))");
+        await Assert(widgets,"!!$('#ds-width')",true);
+        await widgets.ExecuteScriptAsync("$('#ds-width').value=350;$('#ds-height').value=240;$('#ds-save').click()");
+        await Assert(editor,"$('[data-pane=note]').style.width==='350px' && $('[data-pane=note]').style.height==='240px'",true);
+        await c.ExecuteScriptAsync("$('[data-toggle=groups]').click();$('#glassGroups').click()");
+        await Assert(editor,"!!$('#dg-name')",true);
+        await c.ExecuteScriptAsync("$('#dg-name').value='Workspace';$('#dg-name').form.requestSubmit()");
+        await Assert(widgets,"$('.dg-tabs')?.textContent.includes('Workspace')",true);
+        var groupId=JsonSerializer.SerializeToElement(groups.Snapshot()).GetProperty("groups")[0].GetProperty("id").GetString()!;
+        var examples=new[]{"Projects","Photographs","Design","Music","Reference"}.Select(s=>Directory.CreateDirectory(Path.Combine(profile,s)).FullName).ToArray();
+        var refs=groups.Add(groupId,examples);
+        Send(editor,refs);Send(widgets,refs);
+        await Assert(widgets,"document.querySelectorAll('.dg-grid [data-item]').length===5",true);
+        await c.ExecuteScriptAsync("$('#glassDialog').close();$('#glassPanel').scrollTop=0");
+        await Task.Delay(300);await Capture("group-workspace",widgets.CoreWebView2);
+        // Use the real UI in the disposable profile for the localized release previews.
+        await c.ExecuteScriptAsync("""
+            for(const k of ['zones','focus','stats','shelf','calendar'])document.querySelector('[data-toggle='+k+']').click();
+            $('#glassTidy').click();
+            $('#glassTarget').value='note';$('#glassTarget').dispatchEvent(new Event('change',{bubbles:true}));
+            $('[data-scene=cove]').click();patch({time:'dusk'});
+            """);
+        await Assert(editor,"lastScene==='cove' && !!$('#glassMemo')",true);
+        foreach(var locale in new[]{"en","fa"}){
+            await c.ExecuteScriptAsync("patch({lang:'"+locale+"'})");
+            await Task.Delay(160);
+            await c.ExecuteScriptAsync("""
+                $('#glassMemo').value=S.lang==='fa'?'آخر هفته کنار دریا\n\n☐ شارژ دوربین\n☐ انتخاب مسیر پیاده‌روی\n☐ چاپ عکس‌های سفر':'Weekend by the sea\n\n☐ Charge the camera\n☐ Plan a coastal walk\n☐ Print the travel photos';
+                $('#glassMemo').dispatchEvent(new Event('input',{bubbles:true}));
+                $('#glassPanel').scrollTop=0;$('.dn-text').scrollTop=0;
+                """);
+            await Task.Delay(360);await Capture("organize-"+locale);
+        }
+        await c.ExecuteScriptAsync("patch({lang:'en'});$('[data-scene=riff]').click();$('[data-toggle=shelf]').click()");
+        await Assert(editor,"lastScene==='riff' && !!$('#glassFolder')",true);
+        await c.ExecuteScriptAsync("$('#glassDirect').click()");
+        await Assert(widgets,"$('#glassLayer').hidden",true);
+        await Task.Delay(350);
+        if(cardsVisible)throw new IOException("Desktop controls did not release click region");
+        cards.Shutdown();cards=null;cardsVisible=false;
         await c.ExecuteScriptAsync("$('#glassTarget').value='shelf';$('#glassTarget').dispatchEvent(new Event('change',{bubbles:true}));$('#glassFolder').click()");
         await Assert(editor,"$('#glassDialog').open && $('#glassRefresh').disabled");
         await c.ExecuteScriptAsync("$('#glassDismiss').click();$('#glassLayouts').value='0';$('#glassLayouts').dispatchEvent(new Event('change',{bubbles:true}));$('#glassPanel').scrollTop=0");

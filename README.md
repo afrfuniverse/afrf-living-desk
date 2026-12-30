@@ -1,16 +1,14 @@
-# AFRF Living Desk 0.3.0
+# AFRF Living Desk 0.4.0
 
-Send ripples across the water beneath the northern lights in **Aurora Cove**, or watch a cat and dog sleep by the fire in **Winter Hearth**. Living Desk brings six interactive wallpapers and seven free Glass widgets to Windows. The studio works offline in English and Persian.
+Keep a long note beside your calendar and open the apps and folders you use together from one card. Living Desk brings six interactive live wallpapers and eight free Glass widgets to Windows. It works offline in English and Persian.
 
-**[Download the portable ZIP · v0.3.0 · Windows x64](https://github.com/afrfuniverse/afrf-living-desk/releases/download/v0.3.0/AFRF-Living-Desk-0.3.0-win-x64.zip)** · **[Get it free from Microsoft Store](https://apps.microsoft.com/detail/9N4KHK8NSLSP)**
+**[Download the portable ZIP · v0.4.0 · Windows x64](https://github.com/afrfuniverse/afrf-living-desk/releases/download/v0.4.0/AFRF-Living-Desk-0.4.0-win-x64.zip)** · **[Get it free from Microsoft Store](https://apps.microsoft.com/detail/9N4KHK8NSLSP)**
 
 Microsoft Store may offer the previous version while the update goes through review and rollout.
 
-[فارسی](README.fa.md) · [Quick start](QuickStart.txt) · [Privacy](PRIVACY.md) · [License](LICENSE.txt) · [Report an issue](https://github.com/afrfuniverse/afrf-living-desk/issues)
+[فارسی](README.fa.md) · [Microsoft Store](https://apps.microsoft.com/detail/9N4KHK8NSLSP) · [Quick start](QuickStart.txt) · [Privacy](PRIVACY.md) · [License](LICENSE.txt) · [Report an issue](https://github.com/afrfuniverse/afrf-living-desk/issues)
 
-[![Winter Hearth with a sleeping dog and kitten, a snowy window and three Glass widgets](release/screenshots/en/08-winter-hearth.png)](release/screenshots/en/08-winter-hearth.png)
-
-**Winter Hearth** · Press **6** and unmute with **M** to hear the fire. Click the window to toggle snow or the fireplace to toggle sparks.
+[![Searchable desktop notes, project folders and the clock on Aurora Cove](release/screenshots/en/09-organize.png)](release/screenshots/en/09-organize.png)
 
 ## First launch
 
@@ -24,9 +22,7 @@ Closing the studio leaves an active wallpaper running. Double-click the tray ico
 
 ## Glass widgets
 
-[![Aurora Cove with Glass widgets and a lighthouse beneath the northern lights](release/screenshots/en/07-aurora-cove.png)](release/screenshots/en/07-aurora-cove.png)
-
-New installations show **Clock**, **Calendar** and **System**. If you already have saved scene settings, open **Widgets** to try your first layout. Select a widget’s button to show or hide it, or select **Hide all** for an unobstructed view.
+**Clock**, **Calendar** and **System** are visible by default. In **Widgets**, select a widget’s button to show or hide it. Select **Hide all** for an unobstructed view.
 
 | Widget | What it shows |
 | --- | --- |
@@ -35,14 +31,33 @@ New installations show **Clock**, **Calendar** and **System**. If you already ha
 | System | Overall CPU and memory use, plus battery status when available |
 | World | The time in two zones you choose |
 | Focus | The Skyhaven timer, with controls to start, pause, resume or reset it |
-| Memo | A short note stored locally as plain text and visible on your desktop |
-| Folder | Counts by file type for one local folder you select |
+| Notes | One scrollable note at a time, with a searchable list for each layout |
+| Groups | A launcher for your own collections of apps, shortcuts and folders |
+| Folder | Read-only counts by file type for one local folder you select |
 
-**Arrange a layout.** Changes save automatically. To keep the original layout, choose **Save as** before editing. The copy includes your memo, so keep confidential information out of it. Drag a card or use the arrow keys while it has focus. Hold **Shift** for larger steps. Adjust colour, tint, frost, neon, corners, size, frame and font. **Style all** copies the look without changing each card’s size or position.
+### Use the cards on your desktop
 
-**Browse a folder.** Under **Folder**, select **Choose and browse folder** and then **Choose folder**. The optional, read-only view groups up to 400 top-level entries. Use **Refresh** to check for changes. Names appear only in the studio. Select a row to highlight it in File Explorer. Living Desk does not read file contents, scan subfolders or launch, move or delete files. Choose **Disconnect** to clear the selection. After a full quit, choose a folder again to reconnect.
+Open **Widgets**, enable **Notes** or **Groups**, then select **Lock & done** and **Set as wallpaper**. Enabling either widget turns on **Desktop controls** for this layout. While the wallpaper is active, cards receive clicks above desktop icons. To reach a covered icon, drag the card by its frame or turn off **Widgets → Desktop controls**. You can still use the studio. The Windows app is required for desktop features.
+
+**Write and find notes.** Double-click the text to edit it or the blank area inside the note body to start a new note. You can also use the pencil or **＋**. Choose **Save** or press **Ctrl+Enter** in the editor. Text wraps to the card and scrolls to the last line. Open **Notes list** to search, display, edit or delete a note. Each layout holds up to 50 plain-text notes, each with a 16,000-character limit. Your previous memo becomes the first note in the same profile. Notes can be seen during screen sharing.
+
+**Organize apps and folders.** In **Groups**, choose **＋** to name a group. Drop a local folder, an `.exe` app or a simple `.lnk` shortcut onto the group. You can also use **Manage groups → App or shortcut** or **Folder**. A shortcut must point to a local app or folder and have no arguments. Click an item to open it. Only add apps you trust. If a target has moved, remove the reference and add it again.
+
+Drag an item onto another group tab to move it, or onto an item to change its position. In **Manage groups**, use the dropdown or arrows for the same tasks. Groups are shared across layouts, with up to 32 groups and 100 items per group. Removing an item or a group leaves the originals in place.
+
+**Size and arrange cards.** Double-click a frame or select **Size** in **Widgets**. Set width and height independently or turn on **Keep proportions**. The values scale from a 1280 × 720 layout to your screen. Choose **Save** to apply them or **Cancel** to keep the previous size. In the studio, drag a card or use the arrow keys while it has focus. Hold **Shift** for larger steps. **Style all** copies the look without changing each card’s size or position.
+
+Layout changes save automatically. To keep the original layout, choose **Save as** before editing. A copy includes all the notes. Changes to Groups apply across layouts.
+
+**Browse a folder for this session.** In **Folder**, select **Choose and browse folder** and then **Choose folder**. This read-only widget counts up to 400 top-level entries. Use **Refresh** to check for changes. Names appear only in the studio. Select a row to highlight it in File Explorer. Folder does not read file contents, scan subfolders or launch anything. **Disconnect** clears this selection. After a full quit, choose a folder again to reconnect. Your saved **Groups** remain available.
+
+Choose **Tidy up** to arrange cards without resizing them. If space is tight the previous layout stays in place.
 
 ## Six scenes
+
+[![Winter Hearth with a sleeping dog and kitten, a snowy window and three Glass widgets](release/screenshots/en/08-winter-hearth.png)](release/screenshots/en/08-winter-hearth.png)
+
+[![Aurora Cove with Glass widgets and a lighthouse beneath the northern lights](release/screenshots/en/07-aurora-cove.png)](release/screenshots/en/07-aurora-cove.png)
 
 | Key | Scene | Try it |
 | --- | --- | --- |
@@ -75,9 +90,10 @@ dotnet build host/LivingDesk.csproj -c Release
 ./tools/package.ps1
 node --test tools/lighting.test.cjs tools/glass-layout.test.cjs
 dotnet run --project tools/GlassShelfChecks/GlassShelfChecks.csproj -c Release
+dotnet run --project tools/GroupChecks/GroupChecks.csproj -c Release
 ```
 
-The build restores dependencies as needed. The folder checks use temporary sample files. [The packaging script](tools/package.ps1) creates the portable ZIP under `dist` and verifies every entry against its source using SHA-256. At runtime, the [Windows host](host/Program.cs) maps the bundled `web` folder into WebView2. The [scene engine](web/engine.js) runs locally without an application server or sign-in.
+The build restores dependencies as needed. The Folder and Groups checks use temporary sample files. Groups tests simulate launches. [The packaging script](tools/package.ps1) creates the portable ZIP under `dist` and verifies every entry against its source using SHA-256. At runtime, the [Windows host](host/Program.cs) maps the bundled `web` folder into WebView2. The [scene engine](web/engine.js) runs locally without an application server or sign-in.
 
 For the native smoke test, launch the built executable with `--verify` from an empty working directory. It uses a temporary WebView2 profile, probes the shell with a blank offscreen window and renders a second view under a test parent. It checks scenes, Glass layouts, lighting, focus timing, audio routing, pause and synchronization without applying a visible wallpaper. It writes screenshots and `verified.txt` or `verify-failure.txt` in the working directory.
 
@@ -91,4 +107,4 @@ Keep the original credits. You may fork the repository under GitHub's terms, but
 
 ## Credits
 
-The scenes combine original illustrations and alternate poses created with OpenAI ImageGen, hand-positioned layers, animation code and local sound effects. Winter Hearth uses a crackling fire effect created with Sound. AFRF Universe supplied RiFF’s three-second greeting. The project includes the [Vazirmatn font license](web/fonts/OFL.txt). WebView2 and .NET notices accompany the portable build.
+The scenes combine original illustrations and alternate poses created with OpenAI ImageGen, hand-positioned layers, animation code, synthesized effects and a three-second RiFF greeting supplied by AFRF Universe. The project includes the [Vazirmatn font license](web/fonts/OFL.txt). WebView2 and .NET notices accompany the portable build.
