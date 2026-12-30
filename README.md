@@ -37,7 +37,13 @@ Closing the studio leaves an active wallpaper running. Double-click the tray ico
 
 ### Use the cards on your desktop
 
-Open **Widgets**, enable **Notes** or **Groups**, then select **Lock & done** and **Set as wallpaper**. Enabling either widget turns on **Desktop controls** for this layout. While the wallpaper is active, cards receive clicks above desktop icons. To reach a covered icon, drag the card by its frame or turn off **Widgets → Desktop controls**. You can still use the studio. The Windows app is required for desktop features.
+Open **Widgets**, enable **Focus**, **Folder**, **Notes** or **Groups**, then select **Lock & done** and **Set as wallpaper**. Enabling one of these widgets turns on **Desktop controls** for this layout. While the wallpaper is active, cards receive clicks above desktop icons. To reach a covered icon, drag the card by its frame or turn off **Widgets → Desktop controls**. You can still use the studio. The Windows app is required for desktop features.
+
+**Control Focus on the desktop.** Choose 5, 10 or 25 minutes on the card. Use **Start**, **Pause** and **Resume** without opening the studio. The circular arrow resets the session. The timer continues when the studio is hidden and shares progress with Skyhaven.
+
+[![The Focus card on RiFF Orbit](release/screenshots/en/10-focus.png)](release/screenshots/en/10-focus.png)
+
+**Quick controls.** Switch the clock face or its 12-hour setting. Browse calendar months and use **Today** to return. Pick a city in either World row. **Peaks** shows the highest CPU and memory readings seen in this window since monitoring began or the last reset. **Choose folder** and **Refresh** work on the Folder card. **Browse in app** opens the list of filenames in the studio.
 
 **Write and find notes.** Double-click the text to edit it or the blank area inside the note body to start a new note. You can also use the pencil or **＋**. Choose **Save** or press **Ctrl+Enter** in the editor. Text wraps to the card and scrolls to the last line. Open **Notes list** to search, display, edit or delete a note. Each layout holds up to 50 plain-text notes, each with a 16,000-character limit. Your previous memo becomes the first note in the same profile. Notes can be seen during screen sharing.
 

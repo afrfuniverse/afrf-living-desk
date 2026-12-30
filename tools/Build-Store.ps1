@@ -79,6 +79,7 @@ $payload = @(
     'AFRF.LivingDesk.exe','QuickStart.txt','WebView2-LICENSE.txt','WebView2-NOTICE.txt',
     'dotnet-LICENSE.TXT','dotnet-THIRD-PARTY-NOTICES.TXT',
     'web\index.html','web\studio.css','web\setup.js','web\lighting.js','web\engine.js',
+    'web\timer.css','web\quick.js','web\quick.css',
     'web\studio.js','web\garage.js','web\rain.js','web\sky.js',
     'web\afterhours.png','web\rainlight.png','web\skyhaven.png',
     'web\rain\look.png','web\rain\sleep.png','web\sky\mill.png','web\sky\isles.png',

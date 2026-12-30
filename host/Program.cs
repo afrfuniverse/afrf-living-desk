@@ -263,6 +263,17 @@ sealed class Studio:Form {
             if(!wallpaper&&kind=="groups"){GroupsMessage(view,msg,e);return;}
             if(tools){
                 if(kind=="cardBounds"&&cards?.View==view){cards.UpdateBounds(msg);SyncCards();}
+                else if((kind is "timerCommand" or "glassFolder") && cards?.View==view && cardsVisible && !pending && !locked && !FullscreenPreview && initialized){
+                    if(kind=="glassFolder")FolderMessage(view,msg);
+                    else if(msg.TryGetProperty("action",out var verb)&&verb.ValueKind==JsonValueKind.String){
+                        var action=verb.GetString();
+                        if(action is "start" or "pause" or "resume" or "reset")
+                            Send(editor,new{type="timerCommand",action});
+                        else if(action=="duration" && msg.TryGetProperty("minutes",out var duration) &&
+                                duration.ValueKind==JsonValueKind.Number && duration.TryGetInt32(out int minutes) && minutes is 5 or 10 or 25)
+                            Send(editor,new{type="timerCommand",action,minutes});
+                    }
+                }
                 return;
             }
             if(!wallpaper)Receive(msg);
@@ -346,19 +357,34 @@ sealed class Studio:Form {
         }finally{startupBusy=false;}
         if(!exit)Send(editor,new{type="startup",state,mode=startup.Mode,failed});
     }
+    void FolderMessage(WebView2 view,JsonElement m){
+        // Names never leave the studio. The desktop receives only category counts.
+        void Rows(object value){if(!exit)Send(editor,value);}
+        bool Allowed()=>!exit&&!locked&&!pending&&!FullscreenPreview&&initialized&&!view.IsDisposed&&
+           (view==editor?Visible&&WindowState!=FormWindowState.Minimized:cards?.View==view&&cardsVisible);
+        if(!Allowed()||picking||!m.TryGetProperty("action",out var verb)||verb.ValueKind!=JsonValueKind.String)return;
+        switch(verb.GetString()){
+            case "browse" when view!=editor:
+                BeginInvoke(()=>{if(Allowed()){Restore();Send(editor,new{type="browseShelf"});}});
+                break;
+            case "pick" when !test:
+                BeginInvoke(()=>{
+                    if(!Allowed()||picking||view.FindForm() is not Form owner)return;
+                    picking=true;
+                    try{shelf.Pick(owner,Rows);}finally{picking=false;}
+                });
+                break;
+            case "refresh":shelf.Refresh(Rows);break;
+            case "clear" when view==editor:shelf.Clear(Rows);break;
+            case "reveal" when view==editor&&!test:
+                if(m.TryGetProperty("id",out var id)&&id.ValueKind==JsonValueKind.Number&&id.TryGetInt32(out int rowId))shelf.Reveal(rowId);
+                break;
+        }
+    }
     void Receive(JsonElement m){
         bool Flag(string key)=>m.GetProperty(key).GetBoolean();
-        void Rows(object value){if(!exit)Send(editor,value);}
         switch(m.GetProperty("type").GetString()){
-            case "glassFolder":
-                if(test||!initialized||!Visible||locked||fullscreen||WindowState==FormWindowState.Minimized)return;
-                switch(m.GetProperty("action").GetString()){
-                    case "pick": BeginInvoke(()=>{if(!exit&&Visible&&!locked)shelf.Pick(this,Rows);});break;
-                    case "refresh":shelf.Refresh(Rows);break;
-                    case "clear":shelf.Clear(Rows);break;
-                    case "reveal":if(m.TryGetProperty("id",out var id)&&id.TryGetInt32(out int rowId))shelf.Reveal(rowId);break;
-                }
-                break;
+            case "glassFolder":FolderMessage(editor,m);break;
             case "glassStats":
                 statsEnabled=m.TryGetProperty("value",out var enabled)&&enabled.ValueKind==JsonValueKind.True;
                 Sync();break;
@@ -469,6 +495,34 @@ sealed class Studio:Form {
         const string preserved="S.lang==='en' && S.paint==='blue' && S.rims==='gold' && S.scene==='riff' && S.riffClock && S.signal==='lime' && S.time==='night' && !S.sound && localStorage.getItem(GlassModel.key)===null && !document.querySelector('.ld-pane:not([hidden])')";
         Check(await editor.ExecuteScriptAsync(preserved)=="true"&&await player.ExecuteScriptAsync(preserved)=="true"&&!statsEnabled,
               "Preserved legacy preferences without adding widgets or enabling system readings on upgrade");
+        var widgets=cards?.View??throw new IOException("Missing desktop interaction layer");
+        await editor.ExecuteScriptAsync("$('#glassOpen').click();$('[data-toggle=focus]').click();$('#glassDone').click()");
+        async Task Expect(WebView2 page,string expression,string title){
+            for(int i=0;i<60;i++){
+                if(!Visible&&await page.ExecuteScriptAsync(expression)=="true"){Check(true,title);return;}
+                await Task.Delay(80);
+            }
+            throw new IOException(title+" failed");
+        }
+        const string toggle="[data-timer-action=toggle]";
+        await Expect(widgets,"!!$('"+toggle+"') && !$('#glassLayer').hidden","Sign-in cards ready");
+        for(int i=0;i<40&&!cardsVisible;i++){Sync();await Task.Delay(60);}
+        Check(cardsVisible,"Direct controls are usable without opening the studio");
+        await widgets.ExecuteScriptAsync("$('[data-timer-action=duration]').click();$('#deskMinutes').value='5';$('#deskSetMinutes').click()");
+        await Expect(widgets,"S.mins===5","Changed focus duration from the desktop");
+        await widgets.ExecuteScriptAsync("$('"+toggle+"').click()");
+        await Expect(editor,"S.end>Date.now() && S.mins===5 && S.remain===0","Started in hidden studio");
+        await Expect(widgets,"S.end>0 && $('[data-timer-action=toggle]').textContent==='Pause'","Desktop shows running timer");
+        await widgets.ExecuteScriptAsync("$('"+toggle+"').click()");
+        await Expect(widgets,"S.end===0 && S.remain>0 && S.remain<=300000","Paused and saved remaining time");
+        await widgets.ExecuteScriptAsync("$('"+toggle+"').click()");
+        await Expect(widgets,"S.end>0 && S.remain===0","Resumed from the desktop");
+        await widgets.ExecuteScriptAsync("$('[data-timer-action=reset]').click()");
+        await Expect(widgets,"!S.end && !S.remain && S.mins===5","Reset from the desktop");
+        await editor.ExecuteScriptAsync("patch({level:0,end:Date.now()-1})");
+        Send(editor,new{type="pulse"});Send(editor,new{type="pulse"});
+        await Expect(editor,"S.level===1 && S.end===0","Expired hidden timer credited once");
+        await Expect(widgets,"$('[data-timer-action=toggle]').textContent==='Start'","Completed timer is ready again");
         Show();Sync();
         Check(Visible&&surface!=null,"Studio can reopen without losing wallpaper");
         Check(await startup.Status(false)=="off"&&!File.Exists(link)&&surface!=null,"Disabling startup removes only the shortcut and preserves current wallpaper");
@@ -682,6 +736,27 @@ sealed class Studio:Form {
         if(!cardsVisible||cards.Region==null||!cards.Region.IsVisible(120,130)||cards.Region.IsVisible(1880,1010))
             throw new IOException("Unexpected desktop controls region "+cardsVisible+" "+cards.Bounds+" "+await widgets.ExecuteScriptAsync("JSON.stringify({last,frame,w:innerWidth,h:innerHeight})"));
         report.Add("OK interactive region does not intercept the rest of the desktop");
+        await Assert(widgets,"['analog','h12','prev','next','today','stats','zone1','zone2'].every(k=>!!document.querySelector('[data-quick='+k+']'))");
+        await widgets.ExecuteScriptAsync("$('[data-quick=next]').click()");
+        await Assert(widgets,"!$('.g-days .mark')");
+        await widgets.ExecuteScriptAsync("$('[data-quick=today]').click();$('[data-quick=stats]').click()");
+        await Assert(widgets,"!!$('[data-peak=cpu]') && $('#glassDialog').open");
+        await widgets.ExecuteScriptAsync("$('[data-quick=closePeaks]').click();$('[data-shelf-action=browse]').click()");
+        await Assert(editor,"$('#glassDialog').open && !!$('#glassPick')",true);
+        await c.ExecuteScriptAsync("$('#glassDismiss').click()");
+        await widgets.ExecuteScriptAsync("$('[data-timer-action=toggle]').click()");
+        await Assert(editor,"S.end>Date.now()",true);
+        await Assert(widgets,"S.end>0 && $('[data-timer-action=toggle]').textContent==='Pause'",true);
+        await c.ExecuteScriptAsync("$('#glassMemo').value='Today • Book the studio';$('#glassMemo').dispatchEvent(new Event('input',{bubbles:true}));$('#glassTarget').value='focus';$('#glassTarget').dispatchEvent(new Event('change',{bubbles:true}));$('#glassPanel').scrollTop=0");
+        await Assert(widgets,"$('.dn-text').textContent.includes('Book the studio')",true);
+        await Task.Delay(350);await Capture("desktop-actions",widgets.CoreWebView2);
+        await Capture("focus-en");
+        await c.ExecuteScriptAsync("patch({lang:'fa'});$('#glassTarget').value='note';$('#glassTarget').dispatchEvent(new Event('change',{bubbles:true}));$('#glassMemo').value='امروز • رزرو استودیو';$('#glassMemo').dispatchEvent(new Event('input',{bubbles:true}));$('#glassTarget').value='focus';$('#glassTarget').dispatchEvent(new Event('change',{bubbles:true}));$('#glassPanel').scrollTop=0");
+        await Assert(widgets,"S.lang==='fa' && $('[data-timer-action=toggle]').textContent==='مکث'",true);
+        await Task.Delay(380);await Capture("focus-fa");
+        await c.ExecuteScriptAsync("patch({lang:'en'});$('#glassTarget').value='note';$('#glassTarget').dispatchEvent(new Event('change',{bubbles:true}))");
+        await widgets.ExecuteScriptAsync("$('[data-timer-action=reset]').click()");
+        await Assert(editor,"S.end===0 && S.remain===0",true);
         await widgets.ExecuteScriptAsync("document.querySelector('[data-note-action=new]').click()");
         await Assert(widgets,"!!$('#deskNoteText')",true);
         await widgets.ExecuteScriptAsync("""

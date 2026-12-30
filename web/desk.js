@@ -11,7 +11,7 @@ function prefs(){
  document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='fa'?'rtl':'ltr';
 }
 prefs();
-addEventListener('storage',e=>{if(e.key===key)prefs()});
+addEventListener('storage',e=>{if(e.key===key||e.key===null){prefs();window.GlassDesk?.timerChanged()}});
 function notify(message){
  const n=$('#toast');n.textContent=message;n.hidden=false;clearTimeout(timer);maskCards();
  timer=setTimeout(()=>{n.hidden=true;maskCards()},4100);

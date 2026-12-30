@@ -100,6 +100,7 @@ function patch(change,save=true){
  updateScene();
  if(!wall){
   draw(change,prior);
+  if(['end','remain','mins'].some(k=>k in change))window.GlassDesk?.timerChanged();
   if(['autoPause','interactive','lang','scene','sound','low'].some(k=>k in change))sendPrefs();
  }
 }
@@ -132,8 +133,21 @@ function pulse(){
   }else if(S.scene==='sky')drawClock();
  }
 }
+// One timer owner, even when the studio is hidden at sign-in. Explicit actions
+// make a second click on a stale desktop button harmless.
+function timerCommand(action,minutes){
+ if(wall)return;
+ if(S.end&&Date.now()>=S.end){pulse();return}
+ if(action==='duration'&&!S.end&&!S.remain&&[5,10,25].includes(minutes))patch({mins:minutes});
+ else if(action==='reset'&&(S.end||S.remain))patch({end:0,remain:0});
+ else if(action==='pause'&&S.end)patch({remain:Math.max(1,S.end-Date.now()),end:0});
+ else if(!S.end&&action===(S.remain?'resume':'start')){
+  demo=false;patch({end:Date.now()+(S.remain||60000*S.mins),remain:0});
+ }else return;
+}
 function onHost(m){
  switch(m.type){
+  case 'timerCommand':timerCommand(m.action,m.minutes);break;
   case 'startup':if(!wall)startupResult(m);break;
   case 'point':if(wall)interact(m.x*innerWidth,m.y*innerHeight,m.click);break;
   case 'pulse':pulse();break;

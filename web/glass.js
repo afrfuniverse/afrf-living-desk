@@ -93,13 +93,19 @@
  function dateStr(date,opts){
    return date.toLocaleDateString((en()?'en-US':'fa-IR')+'-u-ca-'+(isSolar()?'persian':'gregory'),opts);
  }
- function calendar(now){
+ function calendar(now,offset=0){
   const head=nodes.calendar;
   const noon=new Date(now);noon.setHours(12,0,0,0);
   const dayFmt=new Intl.DateTimeFormat('en-US',{calendar:isSolar()?'persian':'gregory',day:'numeric'});
   const day=d=>Number(dayFmt.format(d));
-  const today=day(noon);
-  noon.setDate(noon.getDate()-today+1);
+  const today=offset?0:day(noon);
+  noon.setDate(noon.getDate()-day(noon)+1);
+  // Walk month boundaries using the active calendar, including Esfand.
+  for(let i=0;i<Math.abs(offset);i++){
+   noon.setDate(noon.getDate()+(offset<0?-1:32));
+   noon.setDate(noon.getDate()-day(noon)+1);
+  }
+  const anchor=new Date(noon);
   const n=(noon.getDay()+(isSolar()?1:0))%7;
   const names=T(['ی','د','س','چ','پ','ج','ش'],['Su','Mo','Tu','We','Th','Fr','Sa']);
   if(isSolar())names.unshift(names.pop());
@@ -108,7 +114,7 @@
   for(let i=1;i<=31 && day(noon)===i;i++){
    grid.push('<b class="'+(i===today?'mark':'')+'">'+num(i)+'</b>');noon.setDate(noon.getDate()+1);
   }
-  const month=dateStr(now,{month:'long'}),year=dateStr(now,{year:'numeric'}).replace(/[^0-9۰-۹]/g,'');
+  const month=dateStr(anchor,{month:'long'}),year=dateStr(anchor,{year:'numeric'}).replace(/[^0-9۰-۹]/g,'');
   head.innerHTML='<div class="g-top"><strong>'+month+' '+year+'</strong><span>'+icon('calendar')+'</span></div><div class="g-days">'+grid.join('')+'</div>';
  }
  function clockContent(){
@@ -132,13 +138,63 @@
     T('مصرف کل سیستم','System usage'));
  }
  function focusSeconds(){return Math.max(0,Math.ceil((S.end?S.end-Date.now():S.remain||S.mins*60000)/1000))}
+ const timerAction=()=>S.end?'pause':S.remain?'resume':'start';
+ const timerLabel=()=>S.end?T('مکث','Pause'):S.remain?T('ادامه','Resume'):T('شروع','Start');
+ function command(action,minutes){
+  if(cards)bridge('timerCommand',action==='duration'?{action,minutes}:{action});
+  else timerCommand(action,minutes);
+ }
+ function duration(){
+  if(dialog.open||S.end||S.remain)return;
+  const label=T('مدت تمرکز به دقیقه','Focus duration in minutes');
+  dialog.dataset.mode='duration';
+  dialog.innerHTML='<form><h2 id="glassTitle">'+label+'</h2><select id="deskMinutes" aria-label="'+label+'">'+
+    [5,10,25].map(v=>'<option value="'+v+'" '+(v===S.mins?'selected':'')+'>'+num(v)+'</option>').join('')+
+    '</select><div class="gs-pair">'+act('Dismiss',T('انصراف','Cancel'))+'<button type="submit" class="gs-primary" id="deskSetMinutes">'+T('ذخیره','Save')+'</button></div></form>';
+  dialog.querySelector('form').onsubmit=e=>{
+   e.preventDefault();const mins=Number($('#deskMinutes').value);dialog.close();
+   if(S.end||S.remain){notify(T('ابتدا زمان را از اول تنظیم کن.','Reset the current session first.'));return}
+   command('duration',mins);
+  };
+  dialog.showModal();$('#deskMinutes').focus();
+ }
+ function renderFocus(n){
+  const controls=cards||edit;
+  n.classList.toggle('has-timer',controls);
+  n.innerHTML='<div class="progress-dial">'+icon('focus')+'</div><div class="timer-readout"><span></span><strong dir="ltr"></strong></div>';
+  if(!controls)return;
+  const reset=T('از اول','Reset'),mins=T('تغییر مدت تمرکز','Change focus duration');
+  n.insertAdjacentHTML('beforeend','<div class="timer-actions" dir="'+T('rtl','ltr')+'">'+
+   '<button type="button" data-timer-action="toggle"></button>'+
+   '<button type="button" data-timer-action="duration" aria-label="'+mins+'" title="'+mins+'"></button>'+
+   '<button type="button" data-timer-action="reset" title="'+reset+'" aria-label="'+reset+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></div>');
+  n.querySelector('.timer-actions').onclick=e=>{
+   const action=e.target.closest('button')?.dataset.timerAction;
+   if(action==='duration')duration();
+   else if(action==='toggle')command(timerAction());
+   else if(action==='reset')command('reset');
+  };
+ }
+ function timerChanged(){
+  if(current('focus'))tick(true);
+  if(edit&&selected==='focus')drawPanel();
+ }
  function renderShelf(){
   const n=nodes.shelf;
   n.innerHTML='<div class="g-top"><strong>'+T('گروه‌های پوشه','Folder groups')+'</strong><span>'+icon('shelf')+'</span></div>';
   if(summaries){
    n.innerHTML+='<div class="g-sums">'+groupLabels().map((l,i)=>'<div><b>'+num(summaries[i])+'</b>'+l+'</div>').join('')+'</div>';
    if(shelf.truncated)n.querySelector('strong').append(' · '+T('۴۰۰ مورد اول','First 400'));
-  }else n.innerHTML+='<p>'+T('در بخش ویجت‌ها یک پوشه انتخاب کن.','Choose a folder in Widgets.')+'</p>';
+  }else n.innerHTML+='<p>'+((cards||edit)?T('برای شمارش فایل‌ها پوشه‌ای انتخاب کن.','Select a folder to count its files.'):T('در بخش ویجت‌ها یک پوشه انتخاب کن.','Choose a folder in Widgets.'))+'</p>';
+  if(!(cards||edit))return;
+  const actions=document.createElement('div');actions.className='shelf-tools';
+  for(const [action,label] of [['pick',T('انتخاب پوشه','Choose folder')],['refresh',T('تازه‌سازی','Refresh')],['browse',T('مرور در پنل','Browse in app')]]){
+    if(action==='refresh'&&!summaries)continue;
+    const b=document.createElement('button');b.type='button';b.dataset.shelfAction=action;b.textContent=label;b.disabled=!host;
+    b.onclick=()=>action==='browse'&&!cards?folderDialog():bridge('glassFolder',{action});
+    actions.append(b);
+  }
+  n.append(actions);
  }
  function tick(force=false){
   if(!force&&halted())return;
@@ -156,24 +212,34 @@
    const stamp=Math.floor(now.getTime()/60000)+p.zone1+p.zone2+S.lang;
    if(force||langStamp!==stamp){
     langStamp=stamp;
-    nodes.zones.innerHTML=[p.zone1,p.zone2].map(z=>{
-     let v='—';try{v=now.toLocaleTimeString('en-GB',{timeZone:z,hour:'2-digit',minute:'2-digit'})}catch{}
-     return '<div dir="ltr"><span>'+tzLabel(z)+'</span><b>'+v+'</b></div>'
-    }).join('');
+    const zones=[p.zone1,p.zone2];
+    if(force||nodes.zones.children.length!==2)nodes.zones.innerHTML=zones.map(z=>'<div dir="ltr"><span>'+tzLabel(z)+'</span><b></b></div>').join('');
+    nodes.zones.querySelectorAll('b').forEach((el,i)=>{
+     let v='—';try{v=now.toLocaleTimeString('en-GB',{timeZone:zones[i],hour:'2-digit',minute:'2-digit'})}catch{}
+     text(el,v);
+    });
    }
   }
   if(current('focus')){
    const sec=focusSeconds(),v=nodes.focus;
    text(v.querySelector('strong'),pad(Math.floor(sec/60))+':'+pad(sec%60));
    text(v.querySelector('span'),S.end?T('تمرکز','Focus'):S.remain?T('مکث','Paused'):T('آماده','Ready'));
+   const toggle=v.querySelector('[data-timer-action=toggle]');
+   if(toggle){
+    text(toggle,timerLabel());toggle.dataset.state=timerAction();
+    const mins=v.querySelector('[data-timer-action=duration]');
+    text(mins,num(S.mins)+T(' د',' min'));mins.disabled=!!(S.end||S.remain);
+    v.querySelector('[data-timer-action=reset]').disabled=!(S.end||S.remain);
+   }
    v.style.setProperty('--progress',Math.max(0,100-100*sec/(S.mins*60))+'%');
   }
   if(current('calendar')&&(force||date!==dayKey))calendar(now);
+  if(cards||edit)for(const id of ['zones','calendar','stats'])if(current(id))window.DeskQuick?.tick(id,nodes[id],api(),now);
   dayKey=date;
  }
  function api(){
    const here=p;
-   return {p,T,tex,num,dialog,save,repaint,notify,wall,isCurrent:()=>here===p};
+   return {p,T,tex,num,dialog,save,repaint,notify,wall,calendar,isCurrent:()=>here===p};
  }
  function drawLayer(){
    layer.dir=T('rtl','ltr');layer.lang=S.lang;
@@ -189,9 +255,10 @@
      n.innerHTML='<div class="g-top"><strong>'+title(id)+'</strong>'+icon('note')+'</div><p dir="auto"></p>';
      n.querySelector('p').textContent=p.note||T('یادداشتت را اینجا بنویس…','Add a note…');
     }
-    if(id==='focus')n.innerHTML='<div class="progress-dial">'+icon('focus')+'</div><div><span></span><strong dir="ltr"></strong></div>';
+    if(id==='focus')renderFocus(n);
     if(id==='shelf')renderShelf();
     if(id==='groups')window.DeskGroups?.render(n,api());
+    if(cards||edit)window.DeskQuick?.render(id,n,api());
    }
    if(cards)window.maskCards();
    const requested=current('stats');
@@ -203,7 +270,7 @@
  function hit(x,y){
   return p.on.some(id=>{const b=nodes[id].getBoundingClientRect();return x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom});
  }
- window.GlassDesk={hit};
+ window.GlassDesk={hit,timerChanged};
  new ResizeObserver(positionAll).observe(layer);
  function reloadLive(){
   if(!wall)return;readLive(get(M.live));drawLayer()
@@ -218,6 +285,10 @@
    if(m?.type==='cardsVisible'&&wall)layer.style.visibility=m.value?'hidden':'';
    if(m?.type==='cardsError'&&!wall&&!cards)notify(T('کنترل مستقیم فعال نشد. از پنل ویجت‌ها استفاده کن.','Desktop controls unavailable. Use the Widgets panel.'));
    if(m?.type==='glassStats'){meter=m;renderStats()}
+   if(m?.type==='browseShelf'&&!wall&&!cards){
+    if(!document.querySelector('dialog[open]'))folderDialog();
+    else notify(T('پنجرهٔ باز را ببند و دوباره روی مرور بزن.','Close the current dialog and choose Browse again.'));
+   }
    if(m?.type==='shelf'&&!wall){
     shelf=m;summaries=fromShelf();
     if(current('shelf'))renderShelf();
@@ -348,7 +419,7 @@
   const d=b.dataset;
   if(d.toggle){
     if(current(d.toggle))p.on=p.on.filter(x=>x!==d.toggle);
-    else{p.on.push(d.toggle);selected=d.toggle;if(['note','groups'].includes(selected))p.direct=true;M.makeRoom(p,selected)}
+    else{p.on.push(d.toggle);selected=d.toggle;if(['note','groups','focus','shelf'].includes(selected))p.direct=true;M.makeRoom(p,selected)}
   }else if(d.tone)p.items[selected].tone=d.tone;
   else switch(b.id){
    case 'glassDone':mode(false);return;
@@ -368,8 +439,8 @@
    case 'glassPersian':p.autoCal=false;p.jalali=true;break;
    case 'glassGregorian':p.autoCal=false;p.jalali=false;break;
    case 'glassFrame':p.items[selected].frame=!p.items[selected].frame;break;
-   case 'glassStart':demo=false;patch(S.end?{remain:Math.max(1,S.end-Date.now()),end:0}:{end:Date.now()+(S.remain||60000*S.mins),remain:0});break;
-   case 'glassResetTimer':patch({end:0,remain:0});break;
+   case 'glassStart':command(timerAction());return;
+   case 'glassResetTimer':command('reset');return;
    case 'glassReset':p.items[selected]=M.layout().items[selected];break;
    case 'glassCopyStyle':for(const i of M.ids)for(const k of Object.keys(M.base))if(k!=='scale')p.items[i][k]=p.items[selected][k];break;
    default:return;
@@ -439,10 +510,8 @@
   new MutationObserver(()=>{if(prevLang!==S.lang){prevLang=S.lang;language();repaint(false)}}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   language();save();
  }
- let activeTimer=!!S.end;
  setInterval(()=>{
    if((wall||cards)&&S.lang!==prevLang){prevLang=S.lang;drawLayer()}
-   if(activeTimer!==!!S.end){activeTimer=!!S.end;if(edit&&selected==='focus')drawPanel()}
    tick();
  },1000);
  drawLayer();

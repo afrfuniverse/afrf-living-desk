@@ -34,7 +34,7 @@
  function layout(src={},en=false){
   src=src||{};
   const out={name:safeText(src.name,32).trim()||(en?'My desktop':'دسکتاپ من'),...memoList(src),
-   direct:typeof src.direct==='boolean'?src.direct:Array.isArray(src.on)&&src.on.some(id=>id==='note'||id==='groups'),
+   direct:typeof src.direct==='boolean'?src.direct:Array.isArray(src.on)&&src.on.some(id=>['note','groups','focus','shelf'].includes(id)),
    jalali:typeof src.jalali==='boolean'?src.jalali:!en,autoCal:src.autoCal!==false,analog:src.analog===true,h12:src.h12===true,
    zone1:zones.includes(src.zone1)?src.zone1:'Europe/London',zone2:zones.includes(src.zone2)?src.zone2:'Asia/Tehran',
    on:ids.filter(i=>(Array.isArray(src.on)?src.on:['clock','calendar','stats']).includes(i)),items:{}};

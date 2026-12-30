@@ -1,0 +1,30 @@
+/* Keep the dial and actions inside the existing card bounds, even on older layouts. */
+.ld-pane.has-timer[data-pane=focus]{display:grid;grid-template-columns:52px auto;grid-template-rows:55px 36px;gap:7px 14px;padding:10px 16px;justify-content:center;align-content:center}
+.has-timer .progress-dial{height:52px;width:52px}
+.has-timer .progress-dial svg.ico{width:24px;height:24px}
+.timer-readout span{display:block;color:var(--high)}
+.has-timer .timer-readout{align-items:center;display:flex;gap:10px}
+.has-timer .timer-readout span{font-size:15px;order:2}
+.ld-pane.has-timer[data-pane=focus] strong{font:650 33px/1.1 'Segoe UI',sans-serif;letter-spacing:-.7px;font-variant-numeric:tabular-nums}
+.timer-actions,.shelf-tools{display:flex;justify-content:center;gap:7px;grid-column:1/-1}
+.ld-pane :is(.timer-actions,.shelf-tools) button{
+ cursor:pointer;pointer-events:auto;touch-action:manipulation;min-width:36px;height:36px;min-height:0;
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ border:1px solid #ffffff36;border-radius:13px;font:600 15px/1.15 Vazir,'Segoe UI',sans-serif;
+ color:#f0f9ff;background:#03142e52;padding:0 10px;white-space:nowrap;
+}
+.ld-pane :is(.timer-actions,.shelf-tools) button:focus-visible{outline:2px solid #ffdc84;outline-offset:1px}
+.ld-pane :is(.timer-actions,.shelf-tools) button:enabled:hover{border-color:var(--high);filter:brightness(1.13)}
+.ld-pane :is(.timer-actions,.shelf-tools) button:disabled{opacity:.55;cursor:default}
+.ld-pane .timer-actions [data-timer-action=toggle]{min-width:101px;background:var(--high);color:#091937;flex:1}
+[data-timer-action=toggle]::before{content:'';border-inline-start:10px solid currentColor;border-block:6px solid transparent;direction:ltr}
+[data-timer-action=toggle][data-state=pause]::before{height:13px;width:4px;border:0;border-inline:4px solid currentColor}
+.ld-pane .timer-actions [data-timer-action=reset]{padding:0 8px}
+.timer-actions svg{height:19px;width:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#deskMinutes{width:100%;margin-top:14px;padding:10px 12px;font:inherit;color:#fff;background:#182639;border:1px solid #b4edff69;border-radius:12px}
+.ld-pane[data-pane=shelf]:has(.shelf-tools){gap:7px;padding:10px 14px}
+.shelf-tools{gap:6px}
+.ld-pane .shelf-tools button{height:31px;font-size:14px;padding:0 10px}
+.ld-pane .shelf-tools button:first-child{color:var(--high)}
+.ld-pane:has(.shelf-tools) .g-sums b{font-size:20px;margin-bottom:1px;padding:0}
+.ld-pane:has(.shelf-tools) .g-top strong{font-size:16px}

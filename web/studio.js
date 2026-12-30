@@ -299,8 +299,8 @@ if(!wall){
     else{applying=true;footer();bridge('apply')}
     break;
    case 'stop':bridge('stop');break;
-   case 'focus':demo=false;patch(S.end?{remain:Math.max(1,S.end-Date.now()),end:0}:{end:Date.now()+(S.remain||60000*S.mins),remain:0});break;
-   case 'cancel':patch({end:0,remain:0});break;
+   case 'focus':timerCommand(S.end?'pause':S.remain?'resume':'start');break;
+   case 'cancel':timerCommand('reset');break;
    case 'previewLevel':demo=!demo;updateScene();details();break;
   }
  });

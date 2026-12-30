@@ -24,10 +24,11 @@ AFRF Living Desk   |   0.4.0   |   Windows x64   |   فارسی / English
 «ساعت» را عقربه‌ای یا دیجیتال کن، تقویم شمسی یا میلادی را انتخاب کن و در «جهان» ساعت دو منطقهٔ زمانی را ببین.
 «سیستم» مصرف کل پردازنده و حافظه و در صورت دسترسی وضعیت باتری را نشان می‌دهد. خط تیره یعنی داده هنوز در دسترس نیست.
 «تمرکز» با تایمر جزایر آسمانی مشترک است.
+تایمر تمرکز را از روی دسکتاپ شروع کنید، مکث کنید، ادامه دهید یا از اول تنظیم کنید. پیش از شروع، ۵، ۱۰ یا ۲۵ دقیقه را انتخاب کنید. نوع ساعت و منطقه‌های زمانی را تغییر دهید، ماه‌های تقویم را ورق بزنید، بیشترین مصرف پردازنده و حافظه را ببینید و آمار پوشه را تازه کنید.
 
 کار مستقیم با کارت‌ها در برنامهٔ ویندوز
 
-«یادداشت» یا «گروه‌ها» را فعال کن تا «کنترل روی دسکتاپ» هم روشن شود. «قفل و پایان» و «تنظیم به‌عنوان پس‌زمینه» را بزن.
+«تمرکز»، «پوشه»، «یادداشت» یا «گروه‌ها» را فعال کن تا «کنترل روی دسکتاپ» هم روشن شود. «قفل و پایان» و «تنظیم به‌عنوان پس‌زمینه» را بزن.
 وقتی پس‌زمینه فعال است، کارت‌ها روی آیکون‌ها قرار می‌گیرند. برای دسترسی به آیکون زیر کارت، قاب را بکش یا
 در «ویجت‌ها» گزینهٔ «کنترل روی دسکتاپ» را خاموش کن. همیشه می‌توانی از پنل استفاده کنی.
 روی قاب دوبار کلیک کن یا «اندازه» را بزن. عرض و ارتفاع را جداگانه تنظیم کن یا «حفظ نسبت عرض و ارتفاع» را روشن کن.
@@ -121,10 +122,11 @@ All widgets and style controls are free. No account, subscription or internet co
 Choose a digital or analog clock, a Persian or Gregorian calendar and two time zones in World.
 System shows overall CPU and RAM use, plus battery status when available. A dash means no reading yet.
 Focus shares the Skyhaven timer.
+Start, pause, resume or reset Focus right on the desktop. Choose 5, 10 or 25 minutes before starting. Change clock style and time zones, browse calendar months, check peak CPU and memory usage and refresh folder counts without opening the studio.
 
 Desktop controls in the Windows app
 
-Enable Notes or Groups to turn on Desktop controls. Select Lock & done and Set as wallpaper.
+Enable Focus, Folder, Notes or Groups to turn on Desktop controls. Select Lock & done and Set as wallpaper.
 While the wallpaper is active, cards receive clicks above desktop icons. To reach a covered icon,
 drag the card by its frame or turn off Desktop controls in Widgets. You can still use the studio.
 Double-click a frame or choose Size. Set width and height independently or turn on Keep proportions.
